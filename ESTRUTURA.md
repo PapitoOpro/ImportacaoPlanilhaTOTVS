@@ -110,8 +110,9 @@ Defaults para colunas do template. Campos fiscais fixos (Simples Nacional):
 
 ### `TEMPLATE_COLUMNS`
 
-Lista ordenada com as 94 colunas do template TOTVS Food 5.0 (aba `Produtos`).
-Define a ordem exata de saída, espelhando `PlanilhaImportaçãoLojaComValidação.xlsm`.
+Lista ordenada com as 98 colunas do template TOTVS Food 5.0 (aba `Produtos`).
+Define a ordem exata de saída, espelhando a versão atual de `PlanilhaImportaçãoLojaComValidação.xlsm`,
+incluindo os campos de IBS/CBS.
 
 ---
 
@@ -199,7 +200,7 @@ write_error_report(errors, path)                           # Gera erros.xlsx
 
 - Copia o template `.xlsm` (preserva macros e validações)
 - Escreve os dados na aba `Produtos` a partir da linha 3
-- 94 colunas na ordem exata do template
+- 98 colunas na ordem exata do template
 
 **Relatório de erros:**
 
@@ -246,7 +247,7 @@ Executa o mesmo pipeline da API em modo terminal. Retorna exit code `0` (sem err
 ## Arquivo de Saída — PlanilhaImportaçãoLoja.xlsm
 
 Formato compatível com importação direta no TOTVS Food 5.0.
-Aba: `Produtos` | 94 colunas na ordem exata do template oficial.
+Aba: `Produtos` | 98 colunas na ordem exata do template oficial macro-enabled.
 
 | Coluna | Formato | Observação |
 | --- | --- | --- |
@@ -260,7 +261,11 @@ Aba: `Produtos` | 94 colunas na ordem exata do template oficial.
 | CST_CSOSN_Venda | `102` | Fixo |
 | Pesável | `0` ou `1` | SIM/NÃO convertido |
 | Texto Fiscal | texto | Cópia de Nome Produto |
-| AlterarCod_CEST | — | Nova coluna — preencher pós-importação |
+| CST_IBS_CBS | — | Campo tributário IBS/CBS |
+| ClassTribIBSCBS | — | Classificação tributária IBS/CBS |
+| PercentualCBS | — | Campo tributário IBS/CBS |
+| PercentualIBSUF | — | Campo tributário IBS/CBS |
+| PercentualIBSMun | — | Campo tributário IBS/CBS |
 
 ---
 
