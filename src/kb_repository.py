@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Persistência da Base de Conhecimento (Postgres/Supabase em produção, SQLite local/testes)."""
+"""Persistência da Base de Conhecimento: SQLite em data/kb.db (produção na VPS) ou Postgres via DATABASE_URL."""
 import json
 import logging
 import os
@@ -142,7 +142,7 @@ class KnowledgeBase:
 
     @property
     def banco(self) -> str:
-        """'postgresql' (Supabase) ou 'sqlite' (local — não persiste em deploy com disco efêmero)."""
+        """'sqlite' (data/kb.db, no volume da VPS) ou 'postgresql' (se DATABASE_URL estiver definido)."""
         return self._engine.dialect.name
 
     def listar(self, busca: str = "", categoria: str = "") -> list[dict[str, Any]]:

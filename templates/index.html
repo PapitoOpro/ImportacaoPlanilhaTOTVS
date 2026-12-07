@@ -1403,7 +1403,6 @@
     try {
       const st = await kbFetch('/api/kb/status');
       const avisos = [];
-      if (st.banco === 'sqlite') avisos.push('Artigos salvos em banco local (SQLite). Configure DATABASE_URL do Supabase no servidor para não perder os artigos a cada deploy.');
       if (!st.edicao_habilitada) avisos.push('Edição desabilitada: defina KB_ADMIN_PASSWORD no servidor.');
       kbAvisos(avisos);
       kb$('kbEntrar').classList.toggle('hidden', !st.edicao_habilitada || !!KB.senha);
