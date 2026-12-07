@@ -5,6 +5,7 @@ __pycache__/
 output/
 input_teste.xlsx
 .env
+.env.*
 *.tmp
 input_teste.xls
 ImportacaoPlanilhaTOTVS/
