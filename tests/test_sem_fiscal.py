@@ -87,3 +87,17 @@ def test_previa_lista_os_produtos_que_ficariam_fora() -> None:
 
     data = enviar()
     assert data["stats"]["rejeitados"] == 1  # só o CSOSN 101 (destaca ICMS e não tem alíquota)
+
+
+@pytest.mark.parametrize("valor, status", [("8", 200), ("", 200), ("0", 400), ("abc", 400), ("100000", 400)])
+def test_ordem_inicial_dos_subgrupos(valor: str, status: int) -> None:
+    csv = ("CODIGO PRODUTO VENDA;NOME PRODUTO;UNIDADE DE MEDIDA;GRUPO;SUBGRUPO;PRECO DE VENDA\n"
+           "1;PASTEL;UN;ALIMENTOS;PASTEIS;18,00\n")
+    resposta = TestClient(app).post("/processar", data={"ordem_subgrupos": valor},
+                                    files={"file": ("c.csv", csv.encode(), "text/csv")})
+    assert resposta.status_code == status
+    if status == 200:
+        ws = openpyxl.load_workbook(io.BytesIO(base64.b64decode(resposta.json()["arquivo"])), keep_vba=True)
+        aba = next(ws[n] for n in ws.sheetnames if "grupo" in n.lower())
+        ordens = {r[1]: r[5] for r in aba.iter_rows(min_row=2, values_only=True) if r[2] == "SUBGRUPO"}
+        assert ordens["PASTEIS"] == (int(valor) if valor else 1)
