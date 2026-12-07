@@ -9,6 +9,7 @@ import tempfile
 import threading
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -20,7 +21,7 @@ from cnpj_api import build_router as build_cnpj_router
 from cnpj_service import CnpjService
 from config import (COLUMN_MAP, FIELD_FILL_DEFAULTS, FIELD_RULES,
                     REQUIRED_FIELDS, TEMPLATE_COLUMNS, TEMPLATE_DEFAULTS)
-from fiscal import (REGIMES, build_regras, tem_dados_fiscais, validate_uf, write_analise_report,
+from fiscal import (REGIMES, ResultadoRegras, build_regras, tem_dados_fiscais, validate_uf, write_analise_report,
                     write_ncm_cadastrar_report, write_regras)
 from fiscal_db import connect as connect_fiscal_db
 from fiscal_service import FiscalService
@@ -31,7 +32,7 @@ from produto_fiscal import aplicar_fiscal_produtos
 from reader import read_client_file
 from totvs_catalog import registrar_recusados
 from transformer import transform
-from validator import validate
+from validator import ValidationError, validate
 from writer import write_error_report, write_output
 
 _BASE = Path(__file__).parent
@@ -125,8 +126,6 @@ async def processar(
         dados_genericos = not tem_dados_fiscais(df)
         if dados_genericos:  # sem nada para validar: vale o fiscal genérico do template, qualquer que seja o regime
             logger.info(json.dumps({"event": "planilha_sem_dados_fiscais", "regime": regime}, ensure_ascii=False))
-            if previa:
-                return JSONResponse({"previa": True, "correcoes": [], "avisos": [], "grupos_cest": [], "grupos_ncm": []})
         if regime and not dados_genericos:  # o produto herda a mesma regra fiscal validada da planilha de Regra NCM
             try:
                 fiscal = build_regras(
@@ -140,12 +139,6 @@ async def processar(
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
-            if previa:
-                return JSONResponse({
-                    "previa": True, "correcoes": fiscal.correcoes, "avisos": fiscal.avisos,
-                    "grupos_cest": [{"ncm": ncm, **g} for ncm, g in fiscal.grupos_cest.items()],
-                    "grupos_ncm": [{"ncm": ncm, **g} for ncm, g in fiscal.grupos_ncm.items()],
-                })
 
         df, correcoes, erros_obrigatorios = garantir_obrigatorios(df)
         df = transform(df, COLUMN_MAP, TEMPLATE_DEFAULTS, TEMPLATE_COLUMNS, FIELD_FILL_DEFAULTS)
@@ -156,6 +149,9 @@ async def processar(
         errors = validate(df, REQUIRED_FIELDS, FIELD_RULES) + erros_obrigatorios
         if fiscal:  # linha sem regra válida não entra com fiscal genérico errado: vai para o relatório de erros
             errors += fiscal.errors
+
+        if previa:  # sugestões e o que ficaria fora; a planilha só é gerada após a confirmação do usuário
+            return JSONResponse(_previa_json(fiscal, errors))
 
         invalid_idx = {e.row - 3 for e in errors}
         valid_df = df[~df.index.isin(invalid_idx)].reset_index(drop=True)
@@ -176,10 +172,7 @@ async def processar(
                 "exportados": len(valid_df),
                 "rejeitados": len(df) - len(valid_df),
             },
-            "erros": [
-                {"linha": e.row, "campo": e.field, "valor": e.value, "motivo": e.reason}
-                for e in errors
-            ],
+            "erros":          _erros_json(errors),
             "correcoes":      correcoes,
             "dados_genericos": dados_genericos,
             "avisos":         fiscal.avisos if fiscal else [],
@@ -188,6 +181,26 @@ async def processar(
         })
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _erros_json(errors: list[ValidationError]) -> list[dict[str, Any]]:
+    return [{"linha": e.row, "campo": e.field, "valor": e.value, "motivo": e.reason} for e in errors]
+
+
+def _previa_json(fiscal: ResultadoRegras | None, errors: list[ValidationError]) -> dict[str, Any]:
+    """Prévia: correções sugeridas e os produtos que ficariam fora da planilha com as sugestões aplicadas.
+    Linha de CEST/NCM a escolher no diálogo não conta como erro: a escolha resolve."""
+    grupos_cest = fiscal.grupos_cest if fiscal else {}
+    grupos_ncm = fiscal.grupos_ncm if fiscal else {}
+    linhas_a_escolher = {p["linha"] for g in grupos_cest.values() for p in g["produtos"]}
+    return {
+        "previa": True,
+        "correcoes": fiscal.correcoes if fiscal else [],
+        "avisos": fiscal.avisos if fiscal else [],
+        "grupos_cest": [{"ncm": ncm, **g} for ncm, g in grupos_cest.items()],
+        "grupos_ncm": [{"ncm": ncm, **g} for ncm, g in grupos_ncm.items()],
+        "erros": _erros_json([e for e in errors if not (e.field == "CEST" and e.row in linhas_a_escolher)]),
+    }
 
 
 def _parse_escolhidos(raw: str, tamanho_valor: int, campo: str) -> dict[str, str]:
@@ -250,12 +263,8 @@ async def processar_regras_ncm(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        if previa:  # só as sugestões; a planilha é gerada após a confirmação do usuário
-            return JSONResponse({
-                "previa": True, "correcoes": result.correcoes, "avisos": result.avisos,
-                "grupos_cest": [{"ncm": ncm, **grupo} for ncm, grupo in result.grupos_cest.items()],
-                "grupos_ncm": [{"ncm": ncm, **grupo} for ncm, grupo in result.grupos_ncm.items()],
-            })
+        if previa:  # sugestões e o que ficaria fora; a planilha é gerada após a confirmação do usuário
+            return JSONResponse(_previa_json(result, result.errors))
 
         output_path = work_dir / "regras.xlsx"
         write_regras(result.regras, output_path, _TEMPLATE_REGRAS, result.regime, uf, numero_loja.strip())
@@ -300,10 +309,7 @@ async def processar_regras_ncm(
                 "rejeitados": result.total_produtos - result.produtos_validos,
                 "regras":     len(result.regras),
             },
-            "erros": [
-                {"linha": e.row, "campo": e.field, "valor": e.value, "motivo": e.reason}
-                for e in result.errors
-            ],
+            "erros": _erros_json(result.errors),
             "arquivo":       arquivo_b64,
             "arquivo_erros": arquivo_erros_b64,
         })

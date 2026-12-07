@@ -960,10 +960,27 @@
     $('.stats').classList.add(cfg.stats.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3');
 
     // Pergunta antes de gerar. Resolve { aplicar, excluir } (booleanos) ou null (cancelar).
-    const perguntarAntesDeGerar = (correcoes, avisos, grupos, gruposNcm) => new Promise(resolve => {
+    const perguntarAntesDeGerar = (correcoes, avisos, grupos, gruposNcm, erros) => new Promise(resolve => {
       const overlay = document.createElement('div');
       overlay.className = 'backdrop';
       const th = t => `<th>${t}</th>`;
+      const linhasFora = new Set(erros.map(e => e.linha)).size;
+      const secErros = erros.length ? `
+        <div class="border border-rose-300 bg-rose-50 rounded-lg p-3">
+          <p class="text-rose-800 font-semibold">${linhasFora} produto(s) vão ficar fora da planilha
+            <span class="block text-muted text-sm font-normal">Não há correção automática segura para estes erros. Corrija na planilha do cliente e processe de novo, ou gere assim e importe estes produtos à parte (saem no relatório de erros).</span></p>
+          <table class="data-table mt-2">
+            <thead><tr>${['Linha', 'Campo', 'Valor', 'Motivo'].map(th).join('')}</tr></thead>
+            <tbody>${erros.map(e => `
+              <tr>
+                <td class="text-muted">${esc(e.linha)}</td>
+                <td class="text-ink font-medium">${esc(e.campo)}</td>
+                <td class="text-muted">${esc(e.valor) || '—'}</td>
+                <td class="text-rose-800">${esc(e.motivo)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '';
       const secCorrecoes = correcoes.length ? `
         <label class="flex items-start gap-3 mt-2 text-ink font-medium cursor-pointer">
           <input type="checkbox" class="chk-aplicar check mt-1" checked>
@@ -1029,10 +1046,10 @@
       overlay.innerHTML = `
         <div class="modal p-5 md:p-6 max-w-4xl max-h-[85vh] flex flex-col">
           <p class="font-semibold text-ink text-base">Antes de gerar a planilha</p>
-          <div class="overflow-auto flex-1 mt-2">${secCorrecoes}${secNcm}${secGrupos}${secAvisos}</div>
+          <div class="overflow-auto flex-1 mt-2">${secErros}${secCorrecoes}${secNcm}${secGrupos}${secAvisos}</div>
           <div class="flex flex-wrap gap-3 justify-end mt-5">
             <button type="button" class="btn-cancelar btn btn-ghost">Cancelar</button>
-            <button type="button" class="btn-gerar btn btn-primary">Gerar planilha</button>
+            <button type="button" class="btn-gerar btn btn-primary">${erros.length ? `Gerar sem os ${linhasFora} produto(s)` : 'Gerar planilha'}</button>
           </div>
         </div>`;
       const fechar = valor => { overlay.remove(); resolve(valor); };
@@ -1066,7 +1083,7 @@
       try {
         let extra = {};
         const regimeSel = options.querySelector('[name="regime"]')?.value || '';
-        if (cfg.fiscal || (cfg.previa && regimeSel)) {
+        if (cfg.fiscal || cfg.previa) {
           const previa = await post({ previa: true });
           if (!previa.res.ok) {
             alert('Erro: ' + (previa.data.detail || 'Falha no processamento'));
@@ -1077,9 +1094,10 @@
           const avisos = previa.data.avisos || [];
           const grupos = previa.data.grupos_cest || [];
           const gruposNcm = previa.data.grupos_ncm || [];
-          if (correcoes.length || avisos.length || grupos.length || gruposNcm.length) {
+          const errosPrevia = previa.data.erros || [];
+          if (correcoes.length || avisos.length || grupos.length || gruposNcm.length || errosPrevia.length) {
             show('.loading', false);
-            const escolha = await perguntarAntesDeGerar(correcoes, avisos, grupos, gruposNcm);
+            const escolha = await perguntarAntesDeGerar(correcoes, avisos, grupos, gruposNcm, errosPrevia);
             if (escolha === null) { show('.btn-processar', true); return; }
             show('.loading', true);
             extra = {

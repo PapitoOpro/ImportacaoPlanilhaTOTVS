@@ -188,11 +188,6 @@ def _parse_row(
     if not tributo:
         err("TRIBUTO", tributo_raw, "Tributo inválido (use T, I, S, N ou F)")
 
-    if imposto is None:
-        if tributo in _TRIBUTO_EXIGE_IMPOSTO:
-            err("IMPOSTO (% ICMS)", imposto_raw, "Obrigatório quando Tributo = T ou S")
-        imposto = 0.0
-
     cfop_raw = _get(row, _COL_CFOP)
     cfop = _digits(cfop_raw)
     if not cfop_raw and preencher:
@@ -214,6 +209,14 @@ def _parse_row(
             motivo = "CST deve ter 2 ou 3 dígitos no Regime Normal"
             err("CST ou CSOSN", cst_raw, motivo if cst_raw else
                 motivo + ". Em branco: o CST depende do produto e da UF e não é sugerido; informe com o contador do cliente")
+
+    if imposto is None:
+        if tributo in _TRIBUTO_EXIGE_IMPOSTO and preencher and cst_csosn in _CSOSN_SEM_DESTAQUE:
+            sugerir("IMPOSTO (% ICMS)", "0", f"ICMS em branco; CSOSN {cst_csosn} não destaca ICMS no Simples "
+                    "Nacional, alíquota preenchida com 0")
+        elif tributo in _TRIBUTO_EXIGE_IMPOSTO:
+            err("IMPOSTO (% ICMS)", imposto_raw, "Obrigatório quando Tributo = T ou S")
+        imposto = 0.0
 
     if not cfop_raw and sugerir_cfop_normal and cst_csosn and len(cst_csosn) in (2, 3):
         com_st = tributo == "S" or cst_csosn[-2:] in _CST_ST
@@ -258,6 +261,7 @@ _STOPWORDS = {"DE", "DA", "DO", "DAS", "DOS", "EM", "COM", "SEM", "E", "OU", "PA
               "LITRO", "LONG", "NECK", "PRONTA", "PRONTAS"}
 _CST_ST = {"10", "30", "60", "70"}               # CST com ICMS-ST (90 = "outras", ambíguo: não exige)
 _CSOSN_ST = {"201", "202", "203", "500"}         # CSOSN com ICMS-ST (900 = "outros", ambíguo: não exige)
+_CSOSN_SEM_DESTAQUE = {"102", "103", "300", "400", "500"}  # Simples sem ICMS próprio destacado
 
 
 def _tokens(texto: str) -> set[str]:

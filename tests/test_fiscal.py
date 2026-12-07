@@ -76,3 +76,21 @@ def test_bloco_fiscal_em_branco_rejeita_sem_sugestoes_ou_no_normal() -> None:
     df = _df([{"TRIBUTO": "", "CFOP": "", "CST OU CSOSN": ""}])
     assert not build_regras(df, "1", aplicar_sugestoes=False).regras
     assert not build_regras(df, "3").regras
+
+
+@pytest.mark.parametrize("csosn", ["102", "103", "300", "400", "500"])
+def test_icms_em_branco_no_simples_sem_destaque_vira_sugestao_zero(csosn: str) -> None:
+    df = _df([{"TRIBUTO": "T", "IMPOSTO (% ICMS)": "", "CST OU CSOSN": csosn}])
+    result = build_regras(df, "1")
+    assert result.errors == [] and result.produtos_validos == 1
+    assert (result.regras[0].tributo, result.regras[0].imposto) == ("T", 0.0)
+    assert [(c["campo"], c["para"]) for c in result.correcoes] == [("IMPOSTO (% ICMS)", "0")]
+
+
+@pytest.mark.parametrize("regime, csosn, aplicar", [("1", "101", True), ("1", "102", False), ("3", "00", True)])
+def test_icms_em_branco_continua_erro_com_destaque_sem_sugestao_ou_no_normal(
+    regime: str, csosn: str, aplicar: bool
+) -> None:
+    df = _df([{"TRIBUTO": "T", "IMPOSTO (% ICMS)": "", "CST OU CSOSN": csosn}])
+    result = build_regras(df, regime, aplicar_sugestoes=aplicar)
+    assert [e.field for e in result.errors] == ["IMPOSTO (% ICMS)"]

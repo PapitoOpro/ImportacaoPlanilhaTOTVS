@@ -69,3 +69,21 @@ def test_api_regras_ncm_sem_dados_fiscais() -> None:
     assert data["dados_genericos"] is True and data["erros"] == [] and data["stats"]["regras"] == 1
     aba = openpyxl.load_workbook(io.BytesIO(base64.b64decode(data["arquivo"])))["NCM X UF"]
     assert (aba["C2"].value, aba["E2"].value) == ("21069090", 1)
+
+
+def test_previa_lista_os_produtos_que_ficariam_fora() -> None:
+    """A prévia mostra o que vai ser rejeitado: o usuário nunca recebe a planilha sem produtos sem saber."""
+    csv = ("CODIGO PRODUTO VENDA;NOME PRODUTO;UNIDADE DE MEDIDA;GRUPO;SUBGRUPO;PRECO DE VENDA;NCM;TRIBUTO;"
+           "IMPOSTO (% ICMS);CFOP;CST OU CSOSN\n"
+           "1;PASTEL;UN;ALIMENTOS;PASTEIS;18,00;21069090;T;;5102;102\n"
+           "2;REFRI;UN;BEBIDAS;REFRI;6,00;21069090;T;;5102;101\n")
+    cliente = TestClient(app)
+    enviar = lambda **form: cliente.post(  # noqa: E731
+        "/processar", data={"regime": "1", **form}, files={"file": ("c.csv", csv.encode(), "text/csv")}).json()
+
+    previa = enviar(previa="true")
+    assert [(c["linha"], c["campo"], c["para"]) for c in previa["correcoes"]] == [(3, "IMPOSTO (% ICMS)", "0")]
+    assert [(e["linha"], e["campo"]) for e in previa["erros"]] == [(4, "IMPOSTO (% ICMS)")]
+
+    data = enviar()
+    assert data["stats"]["rejeitados"] == 1  # só o CSOSN 101 (destaca ICMS e não tem alíquota)
