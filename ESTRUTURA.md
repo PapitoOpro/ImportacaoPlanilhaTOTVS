@@ -13,12 +13,17 @@ ImportacaoPlanilhaTOTVS/
 ├── templates/
 │   └── index.html                  # Interface web (upload + download + aviso fiscal)
 ├── static/                         # Arquivos estáticos (CSS, JS)
+├── data/                           # Volume da VPS (montado em /app/data); fora do git e da imagem
+│   ├── fiscal.db                   # Base fiscal oficial (NCM, CEST, TOTVS)
+│   └── kb.db                       # Base de Conhecimento (SQLite)
 └── src/
     ├── config.py                   # Mapeamentos, regras e defaults
     ├── reader.py                   # Leitura de planilhas do cliente
     ├── transformer.py              # Transformação e normalização dos dados
     ├── validator.py                # Validação de campos obrigatórios e formatos
     ├── writer.py                   # Geração do Excel de saída e relatório de erros
+    ├── kb_repository.py            # Base de Conhecimento: SQLite em data/kb.db ou Postgres via DATABASE_URL
+    ├── kb_migrar.py                # Copia a Base de Conhecimento entre bancos (usado na saída do Supabase)
     └── main.py                     # CLI (linha de comando)
 ```
 
@@ -277,7 +282,7 @@ Aba: `Produtos` | 98 colunas na ordem exata do template oficial macro-enabled.
 - **Pasta na VPS:** `/home/ubuntu/ImportacaoPlanilhaTOTVS`
 - **Container:** `importacaoplanilhatotvs-app-1`, porta `8000` (`docker-compose.yml`)
 - **Runtime:** Python 3.12 / uvicorn (`Dockerfile`)
-- **Configuração:** `.env` na pasta da VPS (não versionado); `./data` montado em `/app/data`
+- **Configuração:** `.env` na pasta da VPS (não versionado), só com `KB_ADMIN_PASSWORD`; `./data` montado em `/app/data`
 - **Limite de memória:** 600 MB (`mem_limit`)
 
 ### Atualizar produção
@@ -298,3 +303,29 @@ docker logs --tail 20 importacaoplanilhatotvs-app-1
 ```
 
 O `Procfile` é do deploy antigo no Render e não é usado.
+
+### Base de Conhecimento (banco)
+
+Desde 07/12/2026 a Base de Conhecimento fica em SQLite, no arquivo `data/kb.db` do volume da VPS. Antes ficava no Supabase (projeto BDIMPORTFOOD), que no plano gratuito pausava o projeto após 7 dias sem uso.
+
+- **Sem `DATABASE_URL` no `.env`:** o site usa `data/kb.db`. Com `DATABASE_URL` definido, volta a usar o Postgres indicado.
+- **Configuração antiga:** `.env.supabase.bak` na pasta da VPS guarda o `.env` com o endereço do Supabase.
+- **Backup:** `~/backup-totvs-kb.sh`, todo domingo às 3h30 (cron do usuário `ubuntu`). Confere a integridade, compacta e envia para `gdrive-crypt:totvs-kb`, mantendo as 8 cópias mais recentes. Log em `~/backup-totvs-kb.log`.
+
+Restaurar um backup:
+
+```bash
+rclone copy gdrive-crypt:totvs-kb/totvs-kb-AAAA-MM-DD.db.gz /tmp/
+gunzip /tmp/totvs-kb-AAAA-MM-DD.db.gz
+cd ~/ImportacaoPlanilhaTOTVS
+docker compose stop
+cp data/kb.db data/kb.db.antes-restauracao
+sudo cp /tmp/totvs-kb-AAAA-MM-DD.db data/kb.db
+docker compose start
+```
+
+Copiar a base para outro banco (o destino precisa estar vazio; linhas e conteúdo são conferidos ao final):
+
+```bash
+docker compose exec -T app sh -c 'python src/kb_migrar.py --origem "$DATABASE_URL" --destino sqlite:////app/data/kb.db'
+```
