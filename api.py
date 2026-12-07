@@ -28,6 +28,7 @@ from fiscal_service import FiscalService
 from kb_api import build_router as build_kb_router
 from kb_repository import KnowledgeBase, create_kb_engine
 from obrigatorios import garantir_obrigatorios, ocultar_do_cardapio
+from planilha_importacao import checar_regime, e_planilha_importacao, ler_planilha_importacao
 from produto_fiscal import aplicar_fiscal_produtos
 from reader import read_client_file
 from totvs_catalog import registrar_recusados
@@ -249,8 +250,12 @@ async def processar_regras_ncm(
         input_path = work_dir / f"input{suffix}"
         input_path.write_bytes(content)
 
-        df = read_client_file(input_path)
         try:
+            if e_planilha_importacao(input_path):  # PlanilhaImportaçãoLoja gerada aqui: dados fiscais já corrigidos
+                df, simples = ler_planilha_importacao(input_path)
+                checar_regime(simples, regime)
+            else:
+                df = read_client_file(input_path)
             result = build_regras(
                 df, regime, service=_FISCAL,
                 usuario=usuario.strip()[:100] or "anonimo",

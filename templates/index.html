@@ -276,7 +276,7 @@
         <div class="page-head" data-desc="Gere as regras fiscais com validação oficial de NCM e CEST" data-title="Regra NCM / Dados Fiscais" data-crumb="Conversões / Regra NCM"></div>
         <div class="grid lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-2 panel p-5">
-            <p class="panel-title mb-4">Planilha do cliente</p>
+            <p class="panel-title mb-4">Planilha do cliente ou PlanilhaImportaçãoLoja.xlsm</p>
             <div data-slot="dropzone"></div>
             <div data-slot="options" class="hidden mt-4 grid sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
@@ -286,7 +286,7 @@
                   <option value="2">2 - Simples Nacional - Excesso</option>
                   <option value="3">3 - Regime Normal</option>
                 </select>
-                <p class="field-hint">Simples: CST/CSOSN na coluna CSOSN, sem PIS/COFINS. Normal: coluna CST + abas PIS/COFINS.</p>
+                <p class="field-hint">Simples: CST/CSOSN na coluna CSOSN, sem PIS/COFINS. Normal: coluna CST + abas PIS/COFINS. Com a planilha gerada, use o mesmo regime da geração.</p>
               </div>
               <div>
                 <label class="field-label">UF</label>
@@ -306,7 +306,7 @@
           <div class="panel p-5 text-sm">
             <p class="panel-title">Como funciona</p>
             <ol class="mt-4 flex flex-col gap-3 text-muted">
-              <li class="how"><span class="step">1</span><span>Use a mesma planilha de cadastro de produtos do cliente.</span></li>
+              <li class="how"><span class="step">1</span><span>Use a planilha do cliente ou a PlanilhaImportaçãoLoja.xlsm gerada no Cadastro de Produtos (sai com os dados fiscais já corrigidos lá).</span></li>
               <li class="how"><span class="step">2</span><span>Uma regra é gerada por combinação única de NCM, CEST e dados fiscais.</span></li>
               <li class="how"><span class="step">3</span><span>CEST inexistente rejeita o produto. NCM nunca bloqueia: se o TOTVS não aceitar, vira aviso.</span></li>
               <li class="how"><span class="step">4</span><span>CEST ausente, obrigatório (ICMS-ST) ou recusado pelo TOTVS vira sugestão; você confirma antes de gerar.</span></li>
