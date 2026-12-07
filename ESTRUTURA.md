@@ -6,7 +6,9 @@
 ImportacaoPlanilhaTOTVS/
 ├── api.py                          # API FastAPI — endpoints HTTP
 ├── requirements.txt                # Dependências Python
-├── Procfile                        # Configuração de deploy (Render)
+├── Dockerfile                      # Imagem de produção (Python 3.12 + uvicorn)
+├── docker-compose.yml              # Serviço de produção na VPS (porta 8000)
+├── Procfile                        # Legado do deploy antigo no Render (sem uso)
 ├── PlanilhaImportaçãoLojaComValidação.xlsm  # Template oficial TOTVS Food 5.0
 ├── templates/
 │   └── index.html                  # Interface web (upload + download + aviso fiscal)
@@ -271,7 +273,28 @@ Aba: `Produtos` | 98 colunas na ordem exata do template oficial macro-enabled.
 
 ## Deploy
 
-- **Plataforma:** Render.com
-- **Runtime:** Python 3.11 / uvicorn
-- **Start command:** `uvicorn api:app --host 0.0.0.0 --port $PORT`
-- **Procfile:** `web: uvicorn api:app --host 0.0.0.0 --port $PORT`
+- **Plataforma:** VPS Oracle (Ubuntu), em Docker
+- **Pasta na VPS:** `/home/ubuntu/ImportacaoPlanilhaTOTVS`
+- **Container:** `importacaoplanilhatotvs-app-1`, porta `8000` (`docker-compose.yml`)
+- **Runtime:** Python 3.12 / uvicorn (`Dockerfile`)
+- **Configuração:** `.env` na pasta da VPS (não versionado); `./data` montado em `/app/data`
+- **Limite de memória:** 600 MB (`mem_limit`)
+
+### Atualizar produção
+
+```bash
+ssh ubuntu@<ip-da-vps>
+cd ~/ImportacaoPlanilhaTOTVS
+git pull --ff-only
+docker compose up -d --build
+```
+
+O build leva cerca de 70 s. Para conferir:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}
+" http://127.0.0.1:8000/   # espera 200
+docker logs --tail 20 importacaoplanilhatotvs-app-1
+```
+
+O `Procfile` é do deploy antigo no Render e não é usado.
