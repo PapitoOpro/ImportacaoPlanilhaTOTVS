@@ -346,6 +346,9 @@ class _FakeService:
     def totvs_cest_candidates(self, ncm: str, ref: str | None) -> list[str]:
         return [c for c, (_, ok) in self._c.items() if ok]
 
+    def cest_recusado(self, code: str) -> bool:
+        return False
+
     def get_cests_by_ncm(self, ncm: str, ref: str | None) -> list:
         return [type("C", (), {"code": c})() for c in self._c]
 
@@ -577,3 +580,89 @@ def test_ncm_vigente_fora_do_totvs_oferece_generico_da_mesma_posicao(svc_totvs: 
     assert result.regras[0].ncm == "99021090"
     assert "genérico" in result.correcoes[0]["motivo"]
     assert not result.ncms_totvs and not result.avisos
+
+
+def test_aprende_cest_recusado_pelo_totvs(tmp_path: Path) -> None:
+    import openpyxl
+    from totvs_catalog import registrar_recusados
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "NCM X UF"
+    ws.append(["CODIGO REGRA", "UF", "NCM", "CEST"])
+    ws.append([1, "SP", "99011000", "9900102"])
+    planilha = tmp_path / "regras.xlsx"
+    wb.save(planilha)
+
+    conn = connect_memory()
+    assert registrar_recusados(conn, "Aba: NCM X UF           | Célula: D2 | CEST Inválido.\n", planilha) == \
+        [("CEST", "9900102")]
+    svc = FiscalService(conn)
+    assert svc.cest_recusado("9900102") and not svc.cest_recusado("9900100")
+
+
+class _SvcCestRecusado(_FakeService):
+    """CEST 9900102 recusado numa importação real; 9900100 e 9900200 estão no catálogo do TOTVS."""
+
+    def __init__(self) -> None:
+        super().__init__({"9900102": ("Refrigerante em lata", False), "9900100": ("Refrigerante em vidro", True),
+                          "9900200": ("Refresco", True), "9900101": ("Refrigerante pet", False)})
+
+    def cest_recusado(self, code: str) -> bool:
+        return code == "9900102"
+
+    def has_totvs_catalog(self) -> bool:
+        return True
+
+    def validate_ncm_cest(self, *a, **k):  # type: ignore[no-untyped-def]
+        return type("V", (), {"ncm_valid": True, "status": StatusFiscal.VALID, "ncm": "", "cest": "", "messages": [],
+                              "to_dict": lambda self: {}})()
+
+    def audit(self, *a, **k) -> None:  # type: ignore[no-untyped-def]
+        return None
+
+
+def _df_cest(cest: str) -> pd.DataFrame:
+    return pd.DataFrame([{"NOME PRODUTO": "COCA LATA", "NCM": "99011000", "CEST": cest, "TRIBUTO": "S",
+                          "IMPOSTO (% ICMS)": "0", "CFOP": "5405", "CST OU CSOSN": "500"}])
+
+
+def test_cest_recusado_pede_escolha_e_nunca_derruba_o_produto() -> None:
+    r = build_regras(_df_cest("9900102"), "1", service=_SvcCestRecusado())
+    assert r.produtos_validos == 1 and not r.errors and r.regras[0].cest == "9900102"  # sem escolha: mantém
+    grupo = r.grupos_cest_recusado["99011000:9900102"]
+    assert (grupo["ncm"], grupo["cest"], grupo["sugerido"]) == ("99011000", "9900102", "9900100")  # mesma família
+    assert [o["codigo"] for o in grupo["opcoes"]] == ["9900100", "9900200", "9900101"]  # aceitos pelo TOTVS antes
+    assert [o["totvs"] for o in grupo["opcoes"]] == [True, True, False]
+    assert grupo["produtos"] == [{"linha": 3, "produto": "COCA LATA"}]
+
+
+def test_cest_recusado_trocado_pela_escolha_do_usuario() -> None:
+    r = build_regras(_df_cest("9900102"), "1", service=_SvcCestRecusado(),
+                     cest_trocas={"99011000:9900102": "9900200"})
+    assert r.regras[0].cest == "9900200" and not r.grupos_cest_recusado
+    assert [(c["campo"], c["de"], c["para"], c["manual"]) for c in r.correcoes] == \
+        [("CEST", "9900102", "9900200", True)]
+
+
+def test_cest_nao_recusado_fora_do_catalogo_continua_intocado() -> None:
+    r = build_regras(_df_cest("9900101"), "1", service=_SvcCestRecusado())
+    assert r.regras[0].cest == "9900101" and not r.grupos_cest_recusado and not r.correcoes
+
+
+def test_troca_de_cest_vale_mesmo_com_o_ncm_trocado_no_mesmo_dialogo() -> None:
+    """A chave do grupo é o NCM da planilha do cliente: na prévia o NCM ainda não foi trocado."""
+    class Svc(_SvcCestRecusado):
+        def in_totvs_catalog(self, tipo: str, code: str) -> bool:
+            return code != "99012000" if tipo == "NCM" else super().in_totvs_catalog(tipo, code)
+
+        def ncm_generics(self, ncm: str, ref: str | None = None) -> list:
+            return [type("N", (), {"code": "99011000", "description": "Bebidas > Outras"})()]
+
+    df = _df_cest("9900102").assign(NCM="99012000")
+    previa = build_regras(df, "1", service=Svc())
+    assert list(previa.grupos_cest_recusado) == ["99012000:9900102"]
+
+    final = build_regras(df, "1", service=Svc(), ncm_escolhidos={"99012000": "99011000"},
+                         cest_trocas={"99012000:9900102": "9900200"})
+    assert (final.regras[0].ncm, final.regras[0].cest) == ("99011000", "9900200")

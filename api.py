@@ -107,10 +107,12 @@ async def processar(
     excluir_ncm_totvs: bool = Form(False),
     cest_escolhidos: str = Form(""),
     ncm_escolhidos: str = Form(""),
+    cest_trocas: str = Form(""),
 ):
     suffix = _check_extensao(file)
     escolhidos = _parse_escolhidos(cest_escolhidos, 7, "cest_escolhidos")
     ncm_trocas = _parse_escolhidos(ncm_escolhidos, 8, "ncm_escolhidos")
+    trocas_cest = _parse_escolhidos(cest_trocas, 7, "cest_trocas", chave=r"\d{8}:\d{7}")
     if regime and regime not in REGIMES:
         raise HTTPException(status_code=400, detail="Regime tributário inválido")
 
@@ -137,6 +139,7 @@ async def processar(
                     excluir_ncm_totvs=excluir_ncm_totvs and not previa,
                     cest_escolhidos=escolhidos,
                     ncm_escolhidos=ncm_trocas,
+                    cest_trocas=trocas_cest,
                 )
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -200,12 +203,13 @@ def _previa_json(fiscal: ResultadoRegras | None, errors: list[ValidationError]) 
         "avisos": fiscal.avisos if fiscal else [],
         "grupos_cest": [{"ncm": ncm, **g} for ncm, g in grupos_cest.items()],
         "grupos_ncm": [{"ncm": ncm, **g} for ncm, g in grupos_ncm.items()],
+        "grupos_cest_recusado": [{"chave": k, **g} for k, g in (fiscal.grupos_cest_recusado if fiscal else {}).items()],
         "erros": _erros_json([e for e in errors if not (e.field == "CEST" and e.row in linhas_a_escolher)]),
     }
 
 
-def _parse_escolhidos(raw: str, tamanho_valor: int, campo: str) -> dict[str, str]:
-    """JSON {NCM(8 dígitos): código(tamanho_valor dígitos)} enviado pelo diálogo de confirmação."""
+def _parse_escolhidos(raw: str, tamanho_valor: int, campo: str, chave: str = r"\d{8}") -> dict[str, str]:
+    """JSON {chave (padrão: NCM de 8 dígitos): código(tamanho_valor dígitos)} enviado pelo diálogo de confirmação."""
     if not raw.strip():
         return {}
     try:
@@ -213,7 +217,7 @@ def _parse_escolhidos(raw: str, tamanho_valor: int, campo: str) -> dict[str, str
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"{campo} inválido") from exc
     if not isinstance(data, dict) or not all(
-        isinstance(k, str) and re.fullmatch(r"\d{8}", k) and isinstance(v, str) and re.fullmatch(rf"\d{{{tamanho_valor}}}", v)
+        isinstance(k, str) and re.fullmatch(chave, k) and isinstance(v, str) and re.fullmatch(rf"\d{{{tamanho_valor}}}", v)
         for k, v in data.items()
     ):
         raise HTTPException(status_code=400, detail=f"{campo} inválido")
@@ -232,10 +236,12 @@ async def processar_regras_ncm(
     excluir_ncm_totvs: bool = Form(False),
     cest_escolhidos: str = Form(""),
     ncm_escolhidos: str = Form(""),
+    cest_trocas: str = Form(""),
 ):
     suffix = _check_extensao(file)
     escolhidos = _parse_escolhidos(cest_escolhidos, 7, "cest_escolhidos")
     ncm_trocas = _parse_escolhidos(ncm_escolhidos, 8, "ncm_escolhidos")
+    trocas_cest = _parse_escolhidos(cest_trocas, 7, "cest_trocas", chave=r"\d{8}:\d{7}")
     if regime not in REGIMES:
         raise HTTPException(status_code=400, detail="Regime tributário inválido")
     try:
@@ -264,6 +270,7 @@ async def processar_regras_ncm(
                 excluir_ncm_totvs=excluir_ncm_totvs and not previa,
                 cest_escolhidos=escolhidos,
                 ncm_escolhidos=ncm_trocas,
+                cest_trocas=trocas_cest,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -157,6 +157,14 @@ class FiscalService:
         ).fetchone()
         return bool(row and row["ativo"])
 
+    def cest_recusado(self, code: str) -> bool:
+        """CEST recusado numa importação real do TOTVS (registrado a partir do ErrosImportacao.txt)."""
+        if not self._totvs_count("totvs_recusados"):
+            return False
+        return self._conn.execute(
+            "SELECT 1 FROM totvs_recusados WHERE tipo = 'CEST' AND codigo = ?", (code,)
+        ).fetchone() is not None
+
     def totvs_cest_candidates(self, ncm: str, reference_date: date | str | None = None) -> list[str]:
         """CESTs oficialmente relacionados ao NCM que também estão cadastrados no TOTVS."""
         return [c.code for c in self.get_cests_by_ncm(ncm, reference_date) if self.in_totvs_catalog("CEST", c.code)]

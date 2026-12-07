@@ -89,6 +89,7 @@ class ResultadoRegras:
     grupos_cest: dict[str, dict[str, Any]] = field(default_factory=dict)  # NCM → {opcoes, produtos} sem CEST definido
     por_linha: dict[int, RegraFiscal] = field(default_factory=dict)  # linha do cliente → regra final (só linhas válidas)
     grupos_ncm: dict[str, dict[str, Any]] = field(default_factory=dict)   # NCM extinto → {opcoes, produtos} a trocar
+    grupos_cest_recusado: dict[str, dict[str, Any]] = field(default_factory=dict)  # "NCM:CEST" recusado → troca
     ncms_totvs: dict[str, dict[str, Any]] = field(default_factory=dict)   # NCM fora do TOTVS → {descricao, produtos}
     base_fiscal_disponivel: bool = False
     regime: str = ""                # regime a gravar na planilha (o genérico é sempre do Simples)
@@ -349,6 +350,46 @@ def _aplicar_sucessor_ncm(
     return regra, None
 
 
+def _prefixo_comum(a: str, b: str) -> int:
+    return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+
+
+def _trocar_cest_recusado(
+    service: FiscalService, linha: int, produto: str, regra: RegraFiscal, reference_date: str | None,
+    trocas: dict[str, str], grupos: dict[str, dict[str, Any]], ncm_cliente: str,
+) -> tuple[RegraFiscal, dict[str, Any] | None]:
+    """CEST recusado numa importação real do TOTVS: oferece os CESTs oficiais do NCM (os que o TOTVS aceita
+    primeiro) e só troca com a escolha do usuário, por NCM + CEST. Sem escolha o CEST é mantido: o produto
+    nunca sai da planilha por isso.
+
+    A chave usa o NCM da planilha do cliente: na prévia, uma troca de NCM do mesmo diálogo ainda não foi aplicada."""
+    if not regra.cest or not service.cest_recusado(regra.cest):
+        return regra, None
+    chave = f"{ncm_cliente}:{regra.cest}"
+    escolhido = trocas.get(chave)
+    if escolhido and not service.cest_recusado(escolhido) and service.get_cest(escolhido):
+        return replace(regra, cest=escolhido), {
+            "linha": linha, "campo": "CEST", "de": regra.cest, "para": escolhido, "manual": True,
+            "motivo": f"CEST {regra.cest} recusado pelo TOTVS em importação anterior; trocado pelo CEST {escolhido} "
+                      f"escolhido por você para o NCM {regra.ncm}",
+        }
+    opcoes = [c.code for c in service.get_cests_by_ncm(regra.ncm, reference_date) if not service.cest_recusado(c.code)]
+    if not opcoes:
+        _log(logging.WARNING, "cest_recusado_sem_opcao", linha=linha, ncm=regra.ncm, cest=regra.cest)
+        return regra, None
+    aceitos = [c for c in opcoes if service.in_totvs_catalog("CEST", c)]
+    ordenadas = aceitos + [c for c in opcoes if c not in aceitos]
+    grupo = grupos.setdefault(chave, {
+        "ncm": ncm_cliente, "cest": regra.cest,
+        "sugerido": max(aceitos or ordenadas, key=lambda c: (_prefixo_comum(c, regra.cest), -int(c))),
+        "opcoes": [{"codigo": c, "descricao": info.description if (info := service.get_cest(c)) else "",
+                    "totvs": c in aceitos} for c in ordenadas],
+        "produtos": [],
+    })
+    grupo["produtos"].append({"linha": linha, "produto": produto})
+    return regra, None
+
+
 def _aviso_ncm_totvs(service: FiscalService, linha: int, produto: str, regra: RegraFiscal) -> dict[str, Any] | None:
     """NCM que o TOTVS não aceita (fora da tabela MDIC do sistema ou recusado numa importação real).
     Só avisa: a linha continua na planilha, mas a importação vai acusar erro até o NCM ser cadastrado."""
@@ -447,6 +488,7 @@ def build_regras(
     excluir_ncm_totvs: bool = False,
     cest_escolhidos: dict[str, str] | None = None,
     ncm_escolhidos: dict[str, str] | None = None,
+    cest_trocas: dict[str, str] | None = None,
 ) -> ResultadoRegras:
     """Uma regra por combinação única de NCM + CEST + dados fiscais.
 
@@ -494,10 +536,16 @@ def build_regras(
 
         if regra and not errors and service is not None:
             if totvs_ativo:
+                ncm_cliente = regra.ncm
                 regra, troca_ncm = _aplicar_sucessor_ncm(
                     service, linha, produto, regra, reference_date, ncm_escolhidos or {}, result.grupos_ncm)
                 if troca_ncm:
                     result.correcoes.append(troca_ncm)
+                regra, troca_cest = _trocar_cest_recusado(
+                    service, linha, produto, regra, reference_date, cest_trocas or {}, result.grupos_cest_recusado,
+                    ncm_cliente)
+                if troca_cest:
+                    result.correcoes.append(troca_cest)
                 aviso = _aviso_ncm_totvs(service, linha, produto, regra)
                 if aviso:
                     info = service.get_ncm(regra.ncm, reference_date)

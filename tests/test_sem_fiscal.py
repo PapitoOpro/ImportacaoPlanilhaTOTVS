@@ -87,3 +87,12 @@ def test_previa_lista_os_produtos_que_ficariam_fora() -> None:
 
     data = enviar()
     assert data["stats"]["rejeitados"] == 1  # só o CSOSN 101 (destaca ICMS e não tem alíquota)
+
+
+@pytest.mark.parametrize("valor, status", [('{"22021000:0301002": "0301100"}', 200), ('{"22021000": "0301100"}', 400),
+                                           ('{"22021000:0301002": "x"}', 400), ("nao-json", 400)])
+def test_cest_trocas_valida_o_formato(valor: str, status: int) -> None:
+    for rota in ("/processar", "/processar-regras-ncm"):
+        resposta = TestClient(app).post(rota, data={"regime": "1", "previa": "true", "cest_trocas": valor},
+                                        files={"file": ("c.csv", b"NOME PRODUTO;NCM\nAGUA;22021000\n", "text/csv")})
+        assert resposta.status_code == status, rota
