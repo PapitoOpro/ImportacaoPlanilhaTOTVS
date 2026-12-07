@@ -12,13 +12,12 @@ from validator import ValidationError
 
 
 
-def _build_grupo_subgrupo(df: pd.DataFrame, ordem_inicial: int = 1) -> list[dict]:
+def _build_grupo_subgrupo(df: pd.DataFrame) -> list[dict]:
     """
     Retorna lista única de grupos e subgrupos.
     Grupos primeiro (alfabético), depois subgrupos (alfabético).
     Coluna Grupo = 'GRUPO' ou 'SUBGRUPO'.
-    Ordem = 0 para grupos, sequencial a partir de `ordem_inicial` para subgrupos.
-    O TOTVS recusa subgrupo com ordem já usada: em loja que já tem subgrupos, comece após a maior ordem existente.
+    Ordem = 0 para grupos, sequencial (1,2,3…) para subgrupos.
     """
     grupos: set[str] = set()
     subgrupos: set[str] = set()
@@ -45,7 +44,7 @@ def _build_grupo_subgrupo(df: pd.DataFrame, ordem_inicial: int = 1) -> list[dict
         })
         codigo += 1
 
-    for i, s in enumerate(sorted(subgrupos), start=ordem_inicial):
+    for i, s in enumerate(sorted(subgrupos), start=1):
         entries.append({
             "Código": codigo, "Descrição": s, "Grupo": "SUBGRUPO",
             "Loja": "", "Exibir na Venda": 1, "Ordem": i, "Pedido Completo": 0,
@@ -55,9 +54,7 @@ def _build_grupo_subgrupo(df: pd.DataFrame, ordem_inicial: int = 1) -> list[dict
     return entries
 
 
-def _write_grupo_subgrupo(
-    wb: openpyxl.Workbook, df: pd.DataFrame, numero_loja: str = "", ordem_inicial: int = 1
-) -> None:
+def _write_grupo_subgrupo(wb: openpyxl.Workbook, df: pd.DataFrame, numero_loja: str = "") -> None:
     aba = next((n for n in wb.sheetnames if "grupo" in n.lower()), None)
     if not aba:
         return
@@ -75,7 +72,7 @@ def _write_grupo_subgrupo(
     if ws.max_row > 1:
         ws.delete_rows(2, ws.max_row - 1)
 
-    entries = _build_grupo_subgrupo(df, ordem_inicial)
+    entries = _build_grupo_subgrupo(df)
 
     # Mapeamento nome-coluna → posição
     campo_col = {
@@ -133,7 +130,6 @@ def write_output(
     output_path: Path,
     template_path: Path | None = None,
     numero_loja: str = "",
-    ordem_inicial_subgrupos: int = 1,
 ) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -153,7 +149,7 @@ def write_output(
             ws.append(row_data)
 
         # Aba Grupo E Subgrupo
-        _write_grupo_subgrupo(wb, df, numero_loja, ordem_inicial_subgrupos)
+        _write_grupo_subgrupo(wb, df, numero_loja)
 
         # Aba Unidades
         _write_unidades(wb, df, numero_loja)

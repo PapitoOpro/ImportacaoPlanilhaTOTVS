@@ -55,14 +55,3 @@ def test_output_matches_current_macro_template_and_preserves_ibs_cbs(tmp_path: P
 
     with ZipFile(output) as workbook:
         assert "xl/vbaProject.bin" in workbook.namelist()
-
-
-def test_ordem_dos_subgrupos_comeca_no_valor_informado() -> None:
-    """Loja que já tem subgrupos no TOTVS: os novos não podem repetir uma ordem já usada (TOTVS recusa)."""
-    from writer import _build_grupo_subgrupo
-
-    df = pd.DataFrame({"Grupo": ["ALIMENTOS", "BEBIDAS", "ALIMENTOS"], "SubGrupo": ["PASTEIS", "SUCOS", "SALGADOS"]})
-    ordens = lambda entries: [(e["Descrição"], e["Ordem"]) for e in entries]  # noqa: E731
-    assert ordens(_build_grupo_subgrupo(df)) == \
-        [("ALIMENTOS", 0), ("BEBIDAS", 0), ("PASTEIS", 1), ("SALGADOS", 2), ("SUCOS", 3)]
-    assert ordens(_build_grupo_subgrupo(df, ordem_inicial=8))[2:] == [("PASTEIS", 8), ("SALGADOS", 9), ("SUCOS", 10)]

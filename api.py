@@ -107,12 +107,10 @@ async def processar(
     excluir_ncm_totvs: bool = Form(False),
     cest_escolhidos: str = Form(""),
     ncm_escolhidos: str = Form(""),
-    ordem_subgrupos: str = Form(""),
 ):
     suffix = _check_extensao(file)
     escolhidos = _parse_escolhidos(cest_escolhidos, 7, "cest_escolhidos")
     ncm_trocas = _parse_escolhidos(ncm_escolhidos, 8, "ncm_escolhidos")
-    ordem_inicial = _parse_ordem_subgrupos(ordem_subgrupos)
     if regime and regime not in REGIMES:
         raise HTTPException(status_code=400, detail="Regime tributário inválido")
 
@@ -160,8 +158,7 @@ async def processar(
         valid_df = df[~df.index.isin(invalid_idx)].reset_index(drop=True)
 
         output_path = work_dir / "output.xlsm"
-        write_output(valid_df, output_path, template_path=_TEMPLATE, numero_loja=numero_loja.strip(),
-                     ordem_inicial_subgrupos=ordem_inicial)
+        write_output(valid_df, output_path, template_path=_TEMPLATE, numero_loja=numero_loja.strip())
         arquivo_b64 = base64.b64encode(output_path.read_bytes()).decode()
 
         arquivo_erros_b64 = None
@@ -185,16 +182,6 @@ async def processar(
         })
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
-
-
-def _parse_ordem_subgrupos(raw: str) -> int:
-    """Primeira ordem dos subgrupos (1 a 9999). Em branco = 1 (loja sem subgrupos no TOTVS)."""
-    raw = raw.strip()
-    if not raw:
-        return 1
-    if not re.fullmatch(r"\d{1,4}", raw) or int(raw) < 1:
-        raise HTTPException(status_code=400, detail="Primeira ordem dos subgrupos deve ser um número de 1 a 9999")
-    return int(raw)
 
 
 def _erros_json(errors: list[ValidationError]) -> list[dict[str, Any]]:
