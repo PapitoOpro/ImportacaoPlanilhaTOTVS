@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tools For Totvs Food</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -15,7 +15,8 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          fontFamily: { sans: ['"Instrument Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          borderRadius: { lg: '6px', xl: '6px', '2xl': '8px' },
           colors: {
             base:    token('fundo'),
             card:    token('branco'),
@@ -24,9 +25,10 @@
             line:    token('borda'),
             ink:     token('grafite'),
             muted:   token('texto-secundario'),
-            ardosia: token('ardosia'),
-            'sobre-ardosia': token('sobre-ardosia'),
-            accent:  { DEFAULT: token('cereja'), strong: token('cereja-acao'), hover: token('cereja-escuro') },
+            estrutura: token('estrutura'),
+            'sobre-estrutura': token('sobre-estrutura'),
+            neon:    token('neon'),
+            accent:  { DEFAULT: token('destaque'), strong: token('destaque-acao'), hover: token('destaque-escuro') },
           },
         },
       },
@@ -35,31 +37,35 @@
   <style>
     /* ---- Tokens de design (canais RGB) ---- */
     :root {
-      --fundo: 233 237 240;            /* #E9EDF0  60% base (névoa ardósia) */
-      --ardosia: 82 107 122;           /* #526B7A  30% estrutura */
-      --cereja: 184 93 112;            /* #B85D70  10% destaque */
-      --cereja-acao: 175 84 104;       /* #AF5468  fundo com texto branco (AA) */
-      --cereja-escuro: 156 67 86;      /* #9C4356  hover e links */
+      /* Identidade MSTI: mesma paleta do site (site-msti/src/app/globals.css). */
+      --fundo: 245 243 250;              /* #F5F3FA  ice */
+      --estrutura: 38 0 89;              /* #260059  brand-indigo: menu e topo */
+      --destaque: 99 13 145;             /* #630D91  brand-purple: ícones e realces */
+      --destaque-acao: 74 0 168;         /* #4A00A8  brand-violet: botões com texto branco */
+      --destaque-escuro: 38 0 89;        /* #260059  hover e links */
+      --neon: 184 28 255;                /* #B81CFF  brand-neon: detalhes sobre fundo escuro */
       --branco: 255 255 255;
-      --superficie: 245 247 248;       /* #F5F7F8  áreas internas */
-      --nevoa: 237 240 243;            /* #EDF0F3  hover e cabeçalho de tabela */
-      --borda: 210 218 224;            /* #D2DAE0 */
-      --grafite: 41 57 67;             /* #293943 */
-      --texto-secundario: 90 106 115;  /* #5A6A73 */
-      --sobre-ardosia: 228 237 240;    /* texto discreto sobre ardósia */
+      --superficie: 250 249 252;         /* #FAF9FC  áreas internas */
+      --nevoa: 239 236 246;              /* #EFECF6  hover e cabeçalho de tabela */
+      --borda: 229 224 235;              /* #E5E0EB  line (indigo a 12%) */
+      --grafite: 23 21 37;               /* #171525  ink */
+      --texto-secundario: 95 92 110;     /* #5F5C6E  body */
+      --sobre-estrutura: 196 186 222;    /* texto discreto sobre indigo */
     }
     body { background: rgb(var(--fundo)); color-scheme: light; }
-    .drop-active { border-color: rgb(var(--cereja-acao)) !important; background: rgba(184,93,112,.08); }
+    /* Títulos: mesma família, largura semicondensada (type-display do site). */
+    h1, h2 { font-stretch: 82%; letter-spacing: -0.02em; text-wrap: balance; }
+    .drop-active { border-color: rgb(var(--destaque-acao)) !important; background: rgb(var(--destaque-acao) / .06); }
     .fade-in { animation: fadeIn .2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    :focus-visible { outline: 2px solid rgb(var(--cereja-escuro)); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid rgb(var(--destaque-escuro)); outline-offset: 2px; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: rgb(var(--borda)); border-radius: 8px; }
     #sidebar :focus-visible, header :focus-visible { outline-color: #fff; }
     @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition: none !important; } }
     /* ---- Base de Conhecimento ---- */
     .kb-item { border-left: 2px solid transparent; }
-    .kb-item.active { background: rgb(var(--nevoa)); color: rgb(var(--grafite)); border-left-color: rgb(var(--cereja-acao)); }
+    .kb-item.active { background: rgb(var(--nevoa)); color: rgb(var(--grafite)); border-left-color: rgb(var(--destaque-acao)); }
     .kb-chevron { transition: transform .15s ease; }
     .kb-group[open] .kb-chevron { transform: rotate(90deg); }
     .kb-article { font-size: 15px; line-height: 1.7; color: rgb(var(--grafite)); max-width: 78ch; overflow-wrap: anywhere; }
@@ -84,10 +90,10 @@
     .kb-article li { margin: .3rem 0; padding-left: .15rem; }
     .kb-article li::marker { color: rgb(var(--texto-secundario)); }
     .kb-article strong { color: rgb(var(--grafite)); font-weight: 600; }
-    .kb-article a { color: rgb(var(--cereja-escuro)); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(156,67,86,.4); }
+    .kb-article a { color: rgb(var(--destaque-escuro)); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--destaque-acao) / .4); }
     .kb-article a:hover { text-decoration-color: currentColor; }
     .kb-article hr { border: 0; border-top: 1px solid rgb(var(--borda)); margin: 1.75rem 0; }
-    .kb-article blockquote { margin: 1rem 0; padding: .6rem 1rem; border-left: 3px solid rgb(var(--cereja-acao)); background: rgba(184,93,112,.07); border-radius: 0 8px 8px 0; }
+    .kb-article blockquote { margin: 1rem 0; padding: .6rem 1rem; border-left: 3px solid rgb(var(--destaque-acao)); background: rgb(var(--destaque-acao) / .06); border-radius: 0 8px 8px 0; }
     .kb-article blockquote p { margin: .25rem 0; }
     .kb-article code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85em; background: rgb(var(--superficie)); border: 1px solid rgb(var(--borda)); border-radius: 6px; padding: .1em .4em; color: rgb(var(--grafite)); }
     .kb-article pre { margin: 0; padding: .9rem 1rem; background: rgb(var(--superficie)); border: 1px solid rgb(var(--borda)); border-radius: 10px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
@@ -103,7 +109,7 @@
     .kb-article tr:last-child td { border-bottom: 0; }
     .kb-article img { max-width: 100%; border-radius: 8px; }
     .kb-toc button { border-left: 1px solid rgb(var(--borda)); }
-    .kb-toc button:hover { color: rgb(var(--grafite)); border-left-color: rgb(var(--cereja-acao)); }
+    .kb-toc button:hover { color: rgb(var(--grafite)); border-left-color: rgb(var(--destaque-acao)); }
     details > summary { list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
     /* ---- Impressão / PDF da consulta CNPJ: só o resultado, em fundo claro ---- */
@@ -123,12 +129,12 @@
 
   <!-- ===================== MENU LATERAL ===================== -->
   <aside id="sidebar"
-         class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full md:translate-x-0 transition-transform bg-ardosia flex flex-col">
+         class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full md:translate-x-0 transition-transform bg-estrutura flex flex-col">
     <div class="h-14 shrink-0 flex items-center gap-3 px-5 border-b border-white/15">
       <span data-ico="sheet" class="w-8 h-8 shrink-0 rounded-md bg-card text-accent-strong flex items-center justify-center"></span>
       <div class="leading-tight min-w-0">
         <p class="text-sm font-semibold text-white truncate">Tools For Totvs Food</p>
-        <p class="text-xs text-sobre-ardosia">Cadastros e dados fiscais</p>
+        <p class="text-xs text-sobre-estrutura">Cadastros e dados fiscais</p>
       </div>
     </div>
     <nav class="flex-1 overflow-y-auto p-3 flex flex-col gap-0.5 text-[13px]" aria-label="Principal">
@@ -155,15 +161,15 @@
         <span data-ico="book"></span> Base de Conhecimento
       </a>
     </nav>
-    <div class="px-5 py-3 border-t border-white/15 text-xs text-sobre-ardosia tabular-nums" id="sidebarBase">Base fiscal: carregando…</div>
+    <div class="px-5 py-3 border-t border-white/15 text-xs text-sobre-estrutura tabular-nums" id="sidebarBase">Base fiscal: carregando…</div>
   </aside>
 
   <div class="md:ml-64 min-h-screen flex flex-col">
     <!-- ===================== TOPO ===================== -->
-    <header class="sticky top-0 z-20 h-14 bg-ardosia border-b border-white/15 flex items-center gap-3 px-4 md:px-8">
+    <header class="sticky top-0 z-20 h-14 bg-estrutura border-b border-white/15 flex items-center gap-3 px-4 md:px-8">
       <button onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 text-white hover:bg-white/10" aria-label="Menu"><span data-ico="menu" class="flex"></span></button>
       <span id="basePill" class="inline-flex ml-auto items-center gap-2 text-xs text-white">
-        <span class="dot bg-sobre-ardosia"></span> Base fiscal
+        <span class="dot bg-sobre-estrutura"></span> Base fiscal
       </span>
     </header>
 
@@ -541,8 +547,8 @@
 
 <!-- ===================== COMPONENTES ===================== -->
 <template id="tpl-dropzone">
-  <div class="dropzone border border-dashed border-ardosia/50 bg-panel rounded-md px-4 py-8 text-center cursor-pointer transition-colors hover:border-accent-soft">
-    <div class="flex justify-center text-ardosia">
+  <div class="dropzone border border-dashed border-estrutura/50 bg-panel rounded-md px-4 py-8 text-center cursor-pointer transition-colors hover:border-accent-soft">
+    <div class="flex justify-center text-estrutura">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
               d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
@@ -630,12 +636,12 @@
     .panel-head { @apply flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-line; }
     .panel-title { @apply text-sm font-semibold text-ink; }
     .panel-desc { @apply text-[13px] text-muted; }
-    .icon-box { @apply flex w-9 h-9 shrink-0 items-center justify-center rounded-md bg-base text-ardosia; }
+    .icon-box { @apply flex w-9 h-9 shrink-0 items-center justify-center rounded-md bg-base text-estrutura; }
 
     /* indicadores: uma faixa única dividida por fios */
     .metrics { @apply grid bg-card border border-line rounded-lg overflow-hidden; }
     .metric { @apply min-w-0 px-5 py-4; box-shadow: 1px 0 0 rgb(var(--borda)), 0 1px 0 rgb(var(--borda)); }
-    .metric-label { @apply flex items-center gap-2 text-[13px] font-medium text-ardosia; }
+    .metric-label { @apply flex items-center gap-2 text-[13px] font-medium text-estrutura; }
     .metric-value { @apply mt-1.5 text-[28px] leading-9 font-semibold text-ink tabular-nums truncate; }
     .metric-sub { @apply mt-1 text-xs text-muted truncate; }
     .dot { @apply inline-block w-1.5 h-1.5 shrink-0 rounded-full; }
@@ -644,21 +650,21 @@
     .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
     .btn-sm { @apply h-8 px-3 text-[13px]; }
     .btn-primary { @apply bg-accent-strong text-white hover:bg-accent-hover; }
-    .btn-secondary { @apply bg-card border border-line text-ardosia hover:bg-raised; }
-    .btn-ghost { @apply text-ardosia hover:bg-raised hover:text-ink; }
+    .btn-secondary { @apply bg-card border border-line text-estrutura hover:bg-raised; }
+    .btn-ghost { @apply text-estrutura hover:bg-raised hover:text-ink; }
     .btn-danger { @apply bg-card border border-rose-300 text-rose-800 hover:bg-rose-50; }
     .link { @apply text-accent-hover hover:underline underline-offset-4; }
 
     /* formulários */
     .field-label { @apply block text-[13px] font-medium text-ink mb-1.5; }
-    .field { @apply w-full min-h-[40px] bg-card border border-line rounded-md px-3 py-2 text-sm text-ink placeholder-muted transition-colors hover:border-ardosia/60 focus:outline-none focus:border-accent-strong focus:ring-1 focus:ring-accent-strong disabled:bg-raised disabled:cursor-not-allowed; }
+    .field { @apply w-full min-h-[40px] bg-card border border-line rounded-md px-3 py-2 text-sm text-ink placeholder-muted transition-colors hover:border-estrutura/60 focus:outline-none focus:border-accent-strong focus:ring-1 focus:ring-accent-strong disabled:bg-raised disabled:cursor-not-allowed; }
     .field-hint { @apply text-xs text-muted mt-1.5 leading-relaxed; }
-    .file-native { @apply w-full text-xs text-muted file:mr-3 file:h-8 file:px-3 file:rounded-md file:border file:border-solid file:border-line file:bg-card file:text-ardosia file:text-xs file:font-medium file:cursor-pointer; }
-    .check { accent-color: rgb(var(--cereja-acao)); }
+    .file-native { @apply w-full text-xs text-muted file:mr-3 file:h-8 file:px-3 file:rounded-md file:border file:border-solid file:border-line file:bg-card file:text-estrutura file:text-xs file:font-medium file:cursor-pointer; }
+    .check { accent-color: rgb(var(--destaque-acao)); }
 
     /* tabelas */
     .data-table { @apply w-full min-w-[480px] text-sm text-ink tabular-nums; }
-    .data-table thead { @apply sticky top-0 bg-raised text-xs text-ardosia; }
+    .data-table thead { @apply sticky top-0 bg-raised text-xs text-estrutura; }
     .data-table th { @apply py-2.5 px-3 text-left font-semibold border-b border-line whitespace-nowrap; }
     .data-table td { @apply py-2.5 px-3 border-b border-line align-top; }
     .data-table tbody tr:last-child td { @apply border-b-0; }
@@ -674,13 +680,13 @@
     .modal { @apply w-full bg-card border border-line rounded-lg shadow-xl; }
 
     /* navegação (sobre ardósia) */
-    .nav-label { @apply px-3 pt-5 pb-1.5 text-xs font-medium text-sobre-ardosia; }
+    .nav-label { @apply px-3 pt-5 pb-1.5 text-xs font-medium text-sobre-estrutura; }
     .nav-link { @apply flex items-center gap-2.5 min-h-[36px] px-3 py-1.5 rounded-md text-white transition-colors hover:bg-white/10; }
     .nav-link [data-ico] { @apply flex; }
     .nav-link.active { @apply bg-accent-strong font-medium; }
 
     .tool-row { @apply flex items-center gap-4 px-5 py-4 border-b border-line last:border-b-0 transition-colors hover:bg-panel; }
-    .step { @apply inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-md bg-base text-xs font-semibold text-ardosia tabular-nums; }
+    .step { @apply inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-md bg-base text-xs font-semibold text-estrutura tabular-nums; }
     .how { @apply flex gap-3; }
   }
 </style>
@@ -719,7 +725,7 @@
 
   const STATUS_FISCAL = {
     VALID:             { label: 'NCM e CEST relacionados',   badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', color: '#10b981', ok: true },
-    NO_CEST:           { label: 'Sem CEST relacionado',      badge: 'bg-slate-100 text-slate-700 border-slate-300',       color: '#71818a', ok: true },
+    NO_CEST:           { label: 'Sem CEST relacionado',      badge: 'bg-slate-100 text-slate-700 border-slate-300',       color: '#a6a4b8', ok: true },
     MULTIPLE_CEST:     { label: 'Múltiplos CESTs possíveis', badge: 'bg-amber-100 text-amber-800 border-amber-300',       color: '#f59e0b' },
     NEEDS_REVIEW:      { label: 'Necessita revisão',         badge: 'bg-yellow-100 text-yellow-800 border-yellow-300',    color: '#eab308' },
     NCM_CEST_MISMATCH: { label: 'CEST sem relação com NCM',  badge: 'bg-orange-100 text-orange-800 border-orange-300',    color: '#f97316' },
@@ -834,7 +840,7 @@
     const atencao = (data.analise || []).filter(a => !STATUS_FISCAL[a.status]?.ok);
 
     const legenda = resumo.map(([k, n]) => {
-      const st = STATUS_FISCAL[k] || { label: k, color: '#71818a' };
+      const st = STATUS_FISCAL[k] || { label: k, color: '#a6a4b8' };
       const pct = Math.round((n / total) * 100);
       return `
         <div>
@@ -898,7 +904,7 @@
         type: 'doughnut',
         data: {
           labels: resumo.map(([k]) => STATUS_FISCAL[k]?.label || k),
-          datasets: [{ data: resumo.map(([, n]) => n), backgroundColor: resumo.map(([k]) => STATUS_FISCAL[k]?.color || '#71818a'),
+          datasets: [{ data: resumo.map(([, n]) => n), backgroundColor: resumo.map(([k]) => STATUS_FISCAL[k]?.color || '#a6a4b8'),
                        borderColor: '#ffffff', borderWidth: 2 }],
         },
         options: { cutout: '72%', maintainAspectRatio: false, plugins: { legend: { display: false } } },
