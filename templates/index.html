@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tools For Totvs Food</title>
+  <link rel="icon" type="image/svg+xml" href="static/logo-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
@@ -534,9 +535,9 @@
 
 <div id="avisoModal" class="hidden backdrop"
      role="dialog" aria-modal="true" aria-labelledby="avisoTitulo">
-  <div class="fade-in modal max-w-xl max-h-[90vh] overflow-y-auto">
+  <div class="fade-in modal max-w-xl max-h-[90vh] flex flex-col">
     <!-- Cabeçalho -->
-    <div class="px-6 pt-5 pb-4 border-b border-line">
+    <div class="shrink-0 px-6 pt-5 pb-4 border-b border-line">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="flex items-center gap-2 text-xs font-medium text-amber-800"><span data-ico="alert" class="flex"></span> Aviso importante</p>
         <span class="text-xs text-muted tabular-nums">A partir de 01/01/2027</span>
@@ -546,7 +547,7 @@
     </div>
 
     <!-- Conteúdo -->
-    <div class="px-6 py-5 flex flex-col gap-4 text-sm text-ink leading-relaxed">
+    <div class="min-h-0 overflow-y-auto px-6 py-5 flex flex-col gap-4 text-sm text-ink leading-relaxed">
       <div class="flex gap-3">
         <span data-ico="calendar" class="flex mt-0.5 text-muted"></span>
         <div>
@@ -575,7 +576,7 @@
       <p class="text-xs text-muted text-center">Acompanhamos as regulamentações para garantir a exatidão fiscal dos documentos.</p>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-line">
+    <div class="shrink-0 flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-line">
       <label class="flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
         <input id="avisoNaoMostrar" type="checkbox" class="check" /> Não mostrar novamente
       </label>
@@ -715,7 +716,7 @@
     .alert-warn { @apply border-amber-300 bg-amber-50 text-amber-800; }
     .alert-error { @apply border-rose-300 bg-rose-50 text-rose-800; }
     .empty { @apply flex flex-col items-center justify-center gap-2 text-center text-sm text-muted py-10 px-4; }
-    .backdrop { @apply fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50; }
+    .backdrop { @apply fixed inset-0 z-[60] flex items-center justify-center p-4 bg-ink/50; }
     .modal { @apply w-full bg-card border border-line rounded-lg shadow-xl; }
 
     /* navegação (sobre ardósia) */
