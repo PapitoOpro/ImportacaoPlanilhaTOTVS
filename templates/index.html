@@ -63,6 +63,20 @@
     ::-webkit-scrollbar-thumb { background: rgb(var(--borda)); border-radius: 8px; }
     #sidebar :focus-visible, header :focus-visible { outline-color: #fff; }
     @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition: none !important; } }
+    /* ---- Barra da área técnica: mesma do painel-msti (web/src/theme.css, .techbar) ---- */
+    .techbar { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 16px; background: rgb(var(--estrutura)); color: #fff; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .techbar__brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600; font-stretch: 82%; letter-spacing: -0.01em; }
+    .techbar__brand img { height: 26px; width: auto; background: #fff; border-radius: 6px; padding: 3px 6px; }
+    .techbar__nav { display: flex; gap: 4px; }
+    .techbar__nav a { color: rgba(255,255,255,.78); text-decoration: none; padding: 7px 12px; border-radius: 6px; font-size: .92rem; }
+    .techbar__nav a:hover { color: #fff; background: rgba(255,255,255,.1); }
+    .techbar__nav a[aria-current='page'] { color: #fff; background: rgb(var(--destaque-acao)); font-weight: 600; }
+    .techbar__user { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: .85rem; color: rgba(255,255,255,.72); min-width: 0; }
+    .techbar__user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .techbar__user button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 5px 12px; font-size: .85rem; }
+    .techbar__user button:hover { border-color: rgb(var(--neon)); }
+    .techbar a:focus-visible, .techbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    @media (max-width: 640px) { .techbar { gap: 10px; } .techbar__brand span, .techbar__user span { display: none; } }
     /* ---- Base de Conhecimento ---- */
     .kb-item { border-left: 2px solid transparent; }
     .kb-item.active { background: rgb(var(--nevoa)); color: rgb(var(--grafite)); border-left-color: rgb(var(--destaque-acao)); }
@@ -72,7 +86,7 @@
     /* mantém quebras de linha e recuos exatamente como digitados */
     .kb-article p, .kb-article li { white-space: pre-wrap; }
     .kb-article h1, .kb-article h2, .kb-article h3, .kb-article h4 {
-      color: rgb(var(--grafite)); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; scroll-margin-top: 5.5rem;
+      color: rgb(var(--grafite)); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; scroll-margin-top: 9rem;
     }
     .kb-article h1 { font-size: 1.25rem; margin: 2rem 0 .75rem; }
     .kb-article h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; padding-top: 1.5rem; border-top: 1px solid rgb(var(--borda)); }
@@ -114,9 +128,9 @@
     details > summary::-webkit-details-marker { display: none; }
     /* ---- Impressão / PDF da consulta CNPJ: só o resultado, em fundo claro ---- */
     @media print {
-      #sidebar, #overlay, header, footer, #view-cnpj > :first-child, #cnpjForm, #cnpjPdf, #avisoModal { display: none !important; }
+      #techbar, #sidebar, #overlay, header, footer, #view-cnpj > :first-child, #cnpjForm, #cnpjPdf, #avisoModal { display: none !important; }
       body { background: #fff !important; color-scheme: light; }
-      body > div { margin: 0 !important; min-height: 0 !important; }
+      body > div { margin: 0 !important; min-height: 0 !important; padding-top: 0 !important; }
       #cnpjResultado, #cnpjResultado * { color: #111 !important; background: transparent !important; border-color: #ccc !important; }
       #cnpjResultado section { break-inside: avoid; }
     }
@@ -124,12 +138,37 @@
 </head>
 <body class="min-h-screen font-sans text-ink antialiased">
 
+  <!-- ===================== ÁREA TÉCNICA (barra comum com o painel) ===================== -->
+  <nav id="techbar" class="techbar" aria-label="Área técnica">
+    <a class="techbar__brand" href="/"><img src="static/logo-mark.svg" alt="" /><span>Área técnica</span></a>
+    <div class="techbar__nav">
+      <a href="/painel">Painel</a>
+      <a href="/ferramentas" aria-current="page">Ferramentas</a>
+    </div>
+    <div class="techbar__user">
+      <span id="techbarEmail"></span>
+      <button type="button" id="techbarSair">Sair</button>
+    </div>
+  </nav>
+  <script>
+    (() => {
+      // Sessão da área técnica: atendida pelo painel-msti no mesmo domínio (fora dele, a barra fica sem e-mail).
+      fetch('/auth/me', { credentials: 'same-origin' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (d && d.email) document.getElementById('techbarEmail').textContent = d.email; })
+        .catch(() => {});
+      document.getElementById('techbarSair').addEventListener('click', async () => {
+        try { await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' }); } finally { location.assign('/'); }
+      });
+    })();
+  </script>
+
   <!-- Overlay mobile -->
   <div id="overlay" class="hidden fixed inset-0 z-30 bg-ink/50 md:hidden" onclick="toggleMenu(false)"></div>
 
   <!-- ===================== MENU LATERAL ===================== -->
   <aside id="sidebar"
-         class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full md:translate-x-0 transition-transform bg-estrutura flex flex-col">
+         class="fixed top-14 bottom-0 left-0 z-40 w-64 -translate-x-full md:translate-x-0 transition-transform bg-estrutura flex flex-col">
     <div class="h-14 shrink-0 flex items-center gap-3 px-5 border-b border-white/15">
       <span data-ico="sheet" class="w-8 h-8 shrink-0 rounded-md bg-card text-accent-strong flex items-center justify-center"></span>
       <div class="leading-tight min-w-0">
@@ -164,11 +203,11 @@
     <div class="px-5 py-3 border-t border-white/15 text-xs text-sobre-estrutura tabular-nums" id="sidebarBase">Base fiscal: carregando…</div>
   </aside>
 
-  <div class="md:ml-64 min-h-screen flex flex-col">
+  <div class="md:ml-64 min-h-screen pt-14 flex flex-col">
     <!-- ===================== TOPO ===================== -->
-    <header class="sticky top-0 z-20 h-14 bg-estrutura border-b border-white/15 flex items-center gap-3 px-4 md:px-8">
-      <button onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 text-white hover:bg-white/10" aria-label="Menu"><span data-ico="menu" class="flex"></span></button>
-      <span id="basePill" class="inline-flex ml-auto items-center gap-2 text-xs text-white">
+    <header class="sticky top-14 z-20 h-14 bg-card border-b border-line flex items-center gap-3 px-4 md:px-8">
+      <button onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 text-ink hover:bg-raised" aria-label="Menu"><span data-ico="menu" class="flex"></span></button>
+      <span id="basePill" class="inline-flex ml-auto items-center gap-2 text-xs text-muted">
         <span class="dot bg-sobre-estrutura"></span> Base fiscal
       </span>
     </header>
@@ -406,7 +445,7 @@
         <div id="kbAviso" class="hidden mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm"></div>
 
         <div class="grid lg:grid-cols-[288px_minmax(0,1fr)] gap-6 items-start">
-          <aside class="panel flex flex-col max-h-[45vh] lg:max-h-[calc(100vh-6.5rem)] lg:sticky lg:top-[72px]">
+          <aside class="panel flex flex-col max-h-[45vh] lg:max-h-[calc(100vh-10rem)] lg:sticky lg:top-[128px]">
             <div class="p-3 border-b border-line">
               <div class="relative">
                 <span data-ico="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"></span>
@@ -1549,7 +1588,7 @@
       </header>
       <div id="kbCorpo" class="xl:grid xl:grid-cols-[minmax(0,1fr)_200px] xl:gap-10 items-start">
         <article id="kbArtigo" class="kb-article">${renderMd(a.conteudo)}</article>
-        <nav id="kbSumario" class="kb-toc hidden xl:block sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto text-xs" aria-label="Nesta página"></nav>
+        <nav id="kbSumario" class="kb-toc hidden xl:block sticky top-32 max-h-[calc(100vh-10.5rem)] overflow-y-auto text-xs" aria-label="Nesta página"></nav>
       </div>`;
     kb$('kbEditar')?.addEventListener('click', () => kbAbrirEditor(a));
     kb$('kbExcluir')?.addEventListener('click', kbExcluir);
