@@ -143,7 +143,7 @@
     <a class="techbar__brand" href="/"><img src="static/logo-mark.svg" alt="" /><span>Área técnica</span></a>
     <div class="techbar__nav">
       <a href="/painel">Painel</a>
-      <a href="/ferramentas" aria-current="page">Ferramentas</a>
+      <a href="/ferramentas/" aria-current="page">Ferramentas</a>
     </div>
     <div class="techbar__user">
       <span id="techbarEmail"></span>
@@ -390,7 +390,7 @@
               form.append('planilha', planilha);
               msg.textContent = 'Enviando...';
               try {
-                const res = await fetch('/api/fiscal/recusados', { method: 'POST', body: form });
+                const res = await fetch('api/fiscal/recusados', { method: 'POST', body: form });
                 const data = await res.json();
                 if (!res.ok) { msg.textContent = 'Erro: ' + (data.detail || 'falha ao registrar'); return; }
                 msg.textContent = data.recusados.length
@@ -736,7 +736,7 @@
 
   const TOOLS = {
     'produtos': {
-      endpoint: '/processar',
+      endpoint: 'processar',
       arquivo: 'PlanilhaImportaçãoLoja.xlsm',
       mime: MIME_XLSM,
       stats: [
@@ -748,7 +748,7 @@
       previa: true,
     },
     'regras-ncm': {
-      endpoint: '/processar-regras-ncm',
+      endpoint: 'processar-regras-ncm',
       arquivo: 'ImportacaoRegraNCMDadosFiscais.xlsx',
       mime: MIME_XLSX,
       stats: [
@@ -1230,7 +1230,7 @@
   // ------------------------------------------------------------- dashboard / base fiscal
   async function carregarResumo() {
     let r = { disponivel: false };
-    try { r = await (await fetch('/api/fiscal/resumo')).json(); } catch (_) { /* offline */ }
+    try { r = await (await fetch('api/fiscal/resumo')).json(); } catch (_) { /* offline */ }
 
     const pill = document.getElementById('basePill');
     pill.innerHTML = r.disponivel
@@ -1267,7 +1267,7 @@
     if (data) params.set('data', data);
     try {
       if (!ncm) {
-        const res = await fetch(`/api/fiscal/cest/${encodeURIComponent(cest)}?${params}`);
+        const res = await fetch(`api/fiscal/cest/${encodeURIComponent(cest)}?${params}`);
         const r = await res.json();
         if (!res.ok) throw new Error(r.detail);
         out.innerHTML = `<div class="panel p-5">
@@ -1278,7 +1278,7 @@
       }
       params.set('ncm', ncm);
       if (cest) params.set('cest', cest);
-      const res = await fetch(`/api/fiscal/validar?${params}`);
+      const res = await fetch(`api/fiscal/validar?${params}`);
       const r = await res.json();
       if (!res.ok) throw new Error(r.detail);
       out.innerHTML = `
@@ -1374,7 +1374,7 @@
     botao.disabled = true;
     out.innerHTML = '<p class="text-sm text-muted">Consultando…</p>';
     try {
-      const res = await fetch(`/api/cnpj?${new URLSearchParams({ cnpj: e.target.cnpj.value })}`);
+      const res = await fetch(`api/cnpj?${new URLSearchParams({ cnpj: e.target.cnpj.value })}`);
       const r = await res.json();
       if (!res.ok) throw new Error(typeof r.detail === 'string' ? r.detail : 'CNPJ inválido');
       out.innerHTML = renderCnpj(r);
@@ -1464,7 +1464,7 @@
 
   async function kbStatus() {
     try {
-      const st = await kbFetch('/api/kb/status');
+      const st = await kbFetch('api/kb/status');
       const avisos = [];
       if (!st.edicao_habilitada) avisos.push('Edição desabilitada: defina KB_ADMIN_PASSWORD no servidor.');
       kbAvisos(avisos);
@@ -1485,7 +1485,7 @@
     let data;
     try {
       const [artigos, cats] = await Promise.all([
-        kbFetch(`/api/kb/artigos?${new URLSearchParams({ q })}`), kbFetch('/api/kb/categorias')]);
+        kbFetch(`api/kb/artigos?${new URLSearchParams({ q })}`), kbFetch('api/kb/categorias')]);
       data = artigos;
       KB.categorias = cats.categorias;
     } catch (err) { kb$('kbLista').innerHTML = `<p class="text-rose-800 p-2">${esc(err.message)}</p>`; return; }
@@ -1544,7 +1544,7 @@
   }
 
   async function kbAbrir(id) {
-    try { kbMostrar(await kbFetch(`/api/kb/artigos/${id}`)); }
+    try { kbMostrar(await kbFetch(`api/kb/artigos/${id}`)); }
     catch (err) { kb$('kbLeitor').innerHTML = `<p class="text-rose-800">${esc(err.message)}</p>`; }
     kb$('kbLista').querySelectorAll('.kb-item').forEach(b => {
       const ativo = Number(b.dataset.id) === id;
@@ -1598,7 +1598,7 @@
 
   async function kbMoverArtigo(artigo, categoriaId) {
     try {
-      await kbFetch(`/api/kb/artigos/${artigo.id}/categoria`, { method: 'PATCH',
+      await kbFetch(`api/kb/artigos/${artigo.id}/categoria`, { method: 'PATCH',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ categoria_id: categoriaId }) });
       await kbCarregarLista();
       await kbAbrir(artigo.id);
@@ -1642,7 +1642,7 @@
       const id = Number(linha.dataset.id), cat = KB.categorias.find(c => c.id === id);
       const nome = linha.querySelector('.kb-cat-nome'), salvar = linha.querySelector('.kb-cat-salvar');
       const mudou = () => nome.value.trim() && nome.value.trim() !== nome.dataset.original;
-      const renomear = () => mudou() && kbCatAcao(() => kbFetch(`/api/kb/categorias/${id}`, { method: 'PUT',
+      const renomear = () => mudou() && kbCatAcao(() => kbFetch(`api/kb/categorias/${id}`, { method: 'PUT',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nome.value }) }));
       nome.addEventListener('input', () => salvar.classList.toggle('invisible', !mudou()));
       nome.addEventListener('keydown', e => {
@@ -1676,7 +1676,7 @@
     box.querySelector('.kb-cat-nao').addEventListener('click', () => box.classList.add('hidden'));
     box.querySelector('.kb-cat-sim')?.addEventListener('click', () => {
       const destino = box.querySelector('.kb-cat-destino')?.value;
-      kbCatAcao(() => kbFetch(`/api/kb/categorias/${cat.id}${destino ? `?destino_id=${destino}` : ''}`, { method: 'DELETE' }));
+      kbCatAcao(() => kbFetch(`api/kb/categorias/${cat.id}${destino ? `?destino_id=${destino}` : ''}`, { method: 'DELETE' }));
     });
   }
 
@@ -1775,7 +1775,7 @@
       ...(KB.rascunhoPdf && KB.editando === null ? KB.rascunhoPdf : {}),
     };
     try {
-      const url = KB.editando === null ? '/api/kb/artigos' : `/api/kb/artigos/${KB.editando}`;
+      const url = KB.editando === null ? 'api/kb/artigos' : `api/kb/artigos/${KB.editando}`;
       const r = await kbFetch(url, { method: KB.editando === null ? 'POST' : 'PUT',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       KB.atual = null;
@@ -1790,7 +1790,7 @@
   async function kbExcluir() {
     if (!KB.atual || !confirm(`Excluir o artigo "${KB.atual.titulo}"? Esta ação não pode ser desfeita.`)) return;
     try {
-      await kbFetch(`/api/kb/artigos/${KB.atual.id}`, { method: 'DELETE' });
+      await kbFetch(`api/kb/artigos/${KB.atual.id}`, { method: 'DELETE' });
       KB.atual = null;
       kbVazio();
       await kbCarregarLista();
@@ -1806,7 +1806,7 @@
     const btn = kb$('kbPdfBtn'), rotulo = btn.innerHTML;
     btn.disabled = true; btn.textContent = 'Convertendo…';
     try {
-      const r = await kbFetch('/api/kb/pdf', { method: 'POST', body: form });
+      const r = await kbFetch('api/kb/pdf', { method: 'POST', body: form });
       KB.rascunhoPdf = { origem: 'pdf', arquivo_origem: r.arquivo_origem };
       kbAbrirEditor({ titulo: r.titulo, conteudo: r.conteudo },
         `Rascunho gerado de <b>${esc(r.arquivo_origem)}</b> (${r.paginas} página(s)). Revise o texto, ajuste título/categoria e clique em <b>Salvar artigo</b>. Tabelas e imagens do PDF não são importadas.`);
@@ -1830,7 +1830,7 @@
     kb$('kbCatNova').addEventListener('submit', async e => {
       e.preventDefault();
       const f = e.target;
-      const ok = await kbCatAcao(() => kbFetch('/api/kb/categorias', { method: 'POST',
+      const ok = await kbCatAcao(() => kbFetch('api/kb/categorias', { method: 'POST',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value }) }));
       if (ok) { f.reset(); f.nome.focus(); }
     });
@@ -1839,7 +1839,7 @@
     kb$('kbEntrar').addEventListener('click', async () => {
       const senha = prompt('Senha de administrador da Base de Conhecimento:');
       if (!senha) return;
-      try { await fetch('/api/kb/auth', { method: 'POST', headers: { 'X-Admin-Password': senha } }).then(r => { if (!r.ok) throw new Error(); }); kbSetAdmin(senha); }
+      try { await fetch('api/kb/auth', { method: 'POST', headers: { 'X-Admin-Password': senha } }).then(r => { if (!r.ok) throw new Error(); }); kbSetAdmin(senha); }
       catch (_) { alert('Senha inválida.'); }
     });
     kb$('kbSair').addEventListener('click', () => kbSetAdmin(''));
