@@ -7,13 +7,13 @@ ImportacaoPlanilhaTOTVS/
 ├── api.py                          # API FastAPI — endpoints HTTP
 ├── requirements.txt                # Dependências Python
 ├── Dockerfile                      # Imagem de produção (Python 3.12 + uvicorn)
-├── docker-compose.yml              # Serviço de produção na VPS (porta 8000)
+├── docker-compose.yml              # Para rodar sozinho (a VPS usa o compose do msti-vps)
 ├── Procfile                        # Legado do deploy antigo no Render (sem uso)
 ├── PlanilhaImportaçãoLojaComValidação.xlsm  # Template oficial TOTVS Food 5.0
 ├── templates/
 │   └── index.html                  # Interface web (upload + download + aviso fiscal)
 ├── static/                         # Arquivos estáticos (CSS, JS)
-├── data/                           # Volume da VPS (montado em /app/data); fora do git e da imagem
+├── data/                           # Volume (montado em /app/data); kb.db fora do git e da imagem
 │   ├── fiscal.db                   # Base fiscal oficial (NCM, CEST, TOTVS)
 │   └── kb.db                       # Base de Conhecimento (SQLite)
 └── src/
@@ -278,54 +278,55 @@ Aba: `Produtos` | 98 colunas na ordem exata do template oficial macro-enabled.
 
 ## Deploy
 
-- **Plataforma:** VPS Oracle (Ubuntu), em Docker
-- **Pasta na VPS:** `/home/ubuntu/ImportacaoPlanilhaTOTVS`
-- **Container:** `importacaoplanilhatotvs-app-1`, porta `8000` (`docker-compose.yml`)
+Desde 09/12/2026 a produção roda na VPS da MSTI, em `tecnico.mstiautomacao.com.br/ferramentas/`, junto com o painel e o site. Quem sobe os serviços é o repositório privado `msti-vps`, com um `docker compose` único atrás do Caddy. O login é o do painel.
+
+- **Pasta na VPS:** `~/msti/ImportacaoPlanilhaTOTVS` (ao lado de `msti-vps`, `painel-msti` e `site-msti`)
+- **Container:** `msti-ferramentas-1`, porta `8000` só na rede interna do compose
 - **Runtime:** Python 3.12 / uvicorn (`Dockerfile`)
-- **Configuração:** `.env` na pasta da VPS (não versionado), só com `KB_ADMIN_PASSWORD`; `./data` montado em `/app/data`
-- **Limite de memória:** 600 MB (`mem_limit`)
+- **Configuração:** `~/msti/env/ferramentas.env` (permissão 600, fora do git), só com `KB_ADMIN_PASSWORD`; `./data` montado em `/app/data`
+- **Limite de memória:** 600 MB
+- **Caminho `/ferramentas/`:** URLs internas sem `/` no início (`'api/...'`, `'static/...'`). Com `/`, a chamada cai no painel.
+
+O `docker-compose.yml` deste repositório serve para rodar o projeto sozinho; a VPS usa o compose do `msti-vps`. O `Procfile` é do deploy antigo no Render e não é usado.
 
 ### Atualizar produção
 
-```bash
-ssh ubuntu@<ip-da-vps>
-cd ~/ImportacaoPlanilhaTOTVS
-git pull --ff-only
-docker compose up -d --build
-```
-
-O build leva cerca de 70 s. Para conferir:
+1. Faça o commit e o push no `main`.
+2. Na VPS:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}
-" http://127.0.0.1:8000/   # espera 200
-docker logs --tail 20 importacaoplanilhatotvs-app-1
+cd ~/msti/msti-vps && ./deploy.sh
 ```
 
-O `Procfile` é do deploy antigo no Render e não é usado.
+O `deploy.sh` faz `git pull` nos 4 repositórios e reconstrói só o que mudou. Para conferir:
+
+```bash
+docker logs --tail 20 msti-ferramentas-1
+```
 
 ### Base de Conhecimento (banco)
 
-Desde 07/12/2026 a Base de Conhecimento fica em SQLite, no arquivo `data/kb.db` do volume da VPS. Antes ficava no Supabase (projeto BDIMPORTFOOD), que no plano gratuito pausava o projeto após 7 dias sem uso.
+Desde 07/12/2026 a Base de Conhecimento fica em SQLite, no arquivo `data/kb.db` do volume. Antes ficava no Supabase (projeto BDIMPORTFOOD), que no plano gratuito pausava o projeto após 7 dias sem uso.
 
 - **Sem `DATABASE_URL` no `.env`:** o site usa `data/kb.db`. Com `DATABASE_URL` definido, volta a usar o Postgres indicado.
-- **Configuração antiga:** `.env.supabase.bak` na pasta da VPS guarda o `.env` com o endereço do Supabase.
-- **Backup:** `~/backup-totvs-kb.sh`, todo domingo às 3h30 (cron do usuário `ubuntu`). Confere a integridade, compacta e envia para `gdrive-crypt:totvs-kb`, mantendo as 8 cópias mais recentes. Log em `~/backup-totvs-kb.log`.
+- **Backup na VPS da MSTI:** o `backup.sh` do `msti-vps` inclui a `kb.db`, mas ainda não está ativo (falta autorizar o rclone no Drive da MSTI).
+- **Backup provisório:** até lá, a VPS antiga continua enviando toda semana (domingo, 3h30) a cópia da base de 09/12, quando o serviço foi migrado, para `gdrive-crypt:totvs-kb`, mantendo 8 cópias. **Artigos criados ou editados depois de 09/12 não estão nesse backup.** O serviço da VPS antiga foi apagado em 10/12; lá só ficaram a cópia da base e o script.
 
-Restaurar um backup:
+Restaurar um backup na VPS da MSTI:
 
 ```bash
 rclone copy gdrive-crypt:totvs-kb/totvs-kb-AAAA-MM-DD.db.gz /tmp/
 gunzip /tmp/totvs-kb-AAAA-MM-DD.db.gz
-cd ~/ImportacaoPlanilhaTOTVS
-docker compose stop
-cp data/kb.db data/kb.db.antes-restauracao
-sudo cp /tmp/totvs-kb-AAAA-MM-DD.db data/kb.db
-docker compose start
+cd ~/msti/msti-vps
+docker compose stop ferramentas
+cp ../ImportacaoPlanilhaTOTVS/data/kb.db ../ImportacaoPlanilhaTOTVS/data/kb.db.antes-restauracao
+sudo cp /tmp/totvs-kb-AAAA-MM-DD.db ../ImportacaoPlanilhaTOTVS/data/kb.db
+docker compose start ferramentas
 ```
 
 Copiar a base para outro banco (o destino precisa estar vazio; linhas e conteúdo são conferidos ao final):
 
 ```bash
-docker compose exec -T app sh -c 'python src/kb_migrar.py --origem "$DATABASE_URL" --destino sqlite:////app/data/kb.db'
+cd ~/msti/msti-vps
+docker compose exec -T ferramentas sh -c 'python src/kb_migrar.py --origem "$DATABASE_URL" --destino sqlite:////app/data/kb.db'
 ```
