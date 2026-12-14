@@ -11,6 +11,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="static/vendor/motion-14.14.0.js" defer></script>
+  <script src="static/ui.js" defer></script>
   <script>
     const token = nome => `rgb(var(--${nome}) / <alpha-value>)`;
     tailwind.config = {
@@ -63,21 +65,63 @@
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: rgb(var(--borda)); border-radius: 8px; }
     #sidebar :focus-visible, header :focus-visible { outline-color: #fff; }
-    @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition: none !important; } }
+    /* ---- Superfícies do site (site-msti/src/app/globals.css) ---- */
+    .display { font-stretch: 82%; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+    .kicker { margin: 0 0 10px; color: rgb(var(--destaque-acao)); font-weight: 600; font-size: 13px; }
+    .night .kicker { color: #d9adff; }
+    .night { background-color: #12002b; background-image: radial-gradient(55% 60% at 82% 18%, rgb(74 0 168 / .55), transparent 70%); }
+    .tech-grid { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background-image: linear-gradient(to right, rgb(255 255 255 / .055) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / .055) 1px, transparent 1px);
+      background-size: 56px 56px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 80% at 60% 35%, #000 25%, transparent 100%); mask-image: radial-gradient(ellipse 90% 80% at 60% 35%, #000 25%, transparent 100%); }
+    .tech-grid--glow {
+      background-image: linear-gradient(to right, rgb(184 28 255 / .6) 1px, transparent 1px), linear-gradient(to bottom, rgb(184 28 255 / .6) 1px, transparent 1px);
+      -webkit-mask-image: radial-gradient(260px circle at var(--spot-x, 72%) var(--spot-y, 32%), #000, transparent 75%); mask-image: radial-gradient(260px circle at var(--spot-x, 72%) var(--spot-y, 32%), #000, transparent 75%); }
+    /* Fundo da área de trabalho: grade clara que some para baixo, como as seções claras do site. */
+    .workspace { position: relative; isolation: isolate; }
+    .workspace::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 520px; z-index: -1; pointer-events: none;
+      background-image: linear-gradient(to right, rgb(74 0 168 / .05) 1px, transparent 1px), linear-gradient(to bottom, rgb(74 0 168 / .05) 1px, transparent 1px);
+      background-size: 56px 56px;
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 0%, #000 20%, transparent 100%); mask-image: radial-gradient(ellipse 80% 70% at 70% 0%, #000 20%, transparent 100%); }
+    /* Card com luz que segue o cursor (spotlight-card do site). */
+    .spotlight { position: relative; isolation: isolate; }
+    .spotlight::before, .spotlight::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity .3s ease-out; }
+    .spotlight::before { inset: 0; z-index: -1; background: radial-gradient(380px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(74 0 168 / .07), transparent 65%); }
+    .spotlight::after { inset: -1px; padding: 1px; background: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(74 0 168 / .55), transparent 70%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+    @media (hover: hover) { .spotlight:hover::before, .spotlight:hover::after { opacity: 1; } }
+    .word-in { display: inline-block; animation: word-in .9s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes word-in { from { opacity: 0; transform: translateY(.35em); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+    /* Carregando: blocos parados (nada em loop). */
+    .skel { display: block; height: 12px; border-radius: 999px; background: rgb(38 0 89 / .07); }
+    .skel-lg { height: 26px; border-radius: 6px; }
+    /* Áreas de arquivo menores (importação recusada pelo TOTVS). */
+    .mini-drop { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed rgb(38 0 89 / .45); border-radius: 6px; background: rgb(var(--superficie)); cursor: pointer; transition: border-color .2s, background-color .2s; }
+    .mini-drop:hover { border-color: rgb(var(--destaque-acao)); }
+    .mini-drop:focus-within { outline: 2px solid rgb(var(--destaque-escuro)); outline-offset: 2px; }
+    .mini-drop__icon { display: flex; flex: none; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 6px; background: rgb(var(--fundo)); color: rgb(var(--estrutura)); }
+    .mini-drop--ok { border-style: solid; border-color: rgb(16 185 129 / .6); }
+    .mini-drop--ok .mini-drop__nome { color: rgb(var(--grafite)); }
+    .bar-fill { transform-origin: left center; animation: bar-in .6s cubic-bezier(.22, 1, .36, 1) .15s both; }
+    @keyframes bar-in { from { transform: scaleX(0); } }
+    @media (prefers-reduced-motion: reduce) { .fade-in, .word-in, .bar-fill { animation: none; } * { transition: none !important; } }
     /* ---- Barra da área técnica: mesma do painel-msti (web/src/theme.css, .techbar) ---- */
-    .techbar { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 16px; background: rgb(var(--estrutura)); color: #fff; border-bottom: 1px solid rgba(255,255,255,.12); }
-    .techbar__brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600; font-stretch: 82%; letter-spacing: -0.01em; }
+    .techbar { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; gap: 20px; height: 56px; padding: 0 16px; background: rgb(38 0 89 / .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; }
+    .techbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgb(184 28 255 / .6) 30%, rgb(255 255 255 / .16) 70%, transparent); pointer-events: none; }
+    .techbar__brand { flex: none; display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600; font-stretch: 82%; letter-spacing: -0.01em; }
     .techbar__brand img { height: 26px; width: auto; background: #fff; border-radius: 6px; padding: 3px 6px; }
-    .techbar__nav { display: flex; gap: 4px; }
-    .techbar__nav a { color: rgba(255,255,255,.78); text-decoration: none; padding: 7px 12px; border-radius: 6px; font-size: .92rem; }
+    .techbar__nav { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .techbar__nav::-webkit-scrollbar { display: none; }
+    .techbar__nav a { flex: none; color: rgba(255,255,255,.78); text-decoration: none; padding: 7px 12px; border-radius: 6px; font-size: .92rem; transition: color .2s, background-color .2s; }
     .techbar__nav a:hover { color: #fff; background: rgba(255,255,255,.1); }
-    .techbar__nav a[aria-current='page'] { color: #fff; background: rgb(var(--destaque-acao)); font-weight: 600; }
-    .techbar__user { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: .85rem; color: rgba(255,255,255,.72); min-width: 0; }
-    .techbar__user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .techbar__user button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 5px 12px; font-size: .85rem; }
-    .techbar__user button:hover { border-color: rgb(var(--neon)); }
+    .techbar__nav a[aria-current='page'] { color: #fff; background: rgb(var(--destaque-acao)); font-weight: 600; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 0 18px rgb(184 28 255 / .35); }
+    .techbar__user { flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: .85rem; color: rgba(255,255,255,.72); min-width: 0; }
+    .techbar__user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; margin-right: 4px; }
+    .techbar__user button { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 5px 12px; font-size: .85rem; transition: border-color .2s, background-color .2s; }
+    .techbar__user button:hover { border-color: rgb(var(--neon)); background: rgb(255 255 255 / .06); }
     .techbar a:focus-visible, .techbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    @media (max-width: 640px) { .techbar { gap: 10px; } .techbar__brand span, .techbar__user span { display: none; } }
+    @media (max-width: 900px) { .techbar__user span { display: none; } }
+    @media (max-width: 640px) { .techbar { gap: 10px; padding: 0 10px; } .techbar__brand span { display: none; } .techbar__logout { padding: 5px 8px; } }
     /* ---- Base de Conhecimento ---- */
     .kb-item { border-left: 2px solid transparent; }
     .kb-item.active { background: rgb(var(--nevoa)); color: rgb(var(--grafite)); border-left-color: rgb(var(--destaque-acao)); }
@@ -87,7 +131,7 @@
     /* mantém quebras de linha e recuos exatamente como digitados */
     .kb-article p, .kb-article li { white-space: pre-wrap; }
     .kb-article h1, .kb-article h2, .kb-article h3, .kb-article h4 {
-      color: rgb(var(--grafite)); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; scroll-margin-top: 9rem;
+      color: rgb(var(--grafite)); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; scroll-margin-top: 5.5rem;
     }
     .kb-article h1 { font-size: 1.25rem; margin: 2rem 0 .75rem; }
     .kb-article h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; padding-top: 1.5rem; border-top: 1px solid rgb(var(--borda)); }
@@ -142,21 +186,48 @@
   <!-- ===================== ÁREA TÉCNICA (barra comum com o painel) ===================== -->
   <nav id="techbar" class="techbar" aria-label="Área técnica">
     <a class="techbar__brand" href="/"><img src="static/logo-mark.svg" alt="" /><span>Área técnica</span></a>
-    <div class="techbar__nav">
+    <div class="techbar__nav" id="techbarNav">
       <a href="/painel">Painel</a>
       <a href="/ferramentas/" aria-current="page">Ferramentas</a>
     </div>
     <div class="techbar__user">
       <span id="techbarEmail"></span>
-      <button type="button" id="techbarSair">Sair</button>
+      <button type="button" id="techbarSair" class="techbar__logout">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        Sair
+      </button>
     </div>
   </nav>
   <script>
     (() => {
       // Sessão da área técnica: atendida pelo painel-msti no mesmo domínio (fora dele, a barra fica sem e-mail).
+      // Mesmas telas e mesma regra de acesso da barra do painel (painel-msti/web/src/tools.ts).
+      const TELAS = [
+        ['painel', 'Painel', '/painel'],
+        ['ferramentas', 'Ferramentas', '/ferramentas/'],
+        ['desempenho', 'Meu desempenho', '/painel/desempenho', 'suporte'],
+        ['equipe', 'Desempenho da equipe', '/painel/equipe', 'gestor'],
+        ['coordenacao', 'Minhas metas', '/painel/coordenacao', 'coordenador'],
+        ['coordenacao', 'Coordenação', '/painel/coordenacao', 'socio'],
+        ['cadastro', 'Cadastro', '/painel/cadastro', 'admin'],
+      ];
       fetch('/auth/me', { credentials: 'same-origin' })
         .then(r => (r.ok ? r.json() : null))
-        .then(d => { if (d && d.email) document.getElementById('techbarEmail').textContent = d.email; })
+        .then(d => {
+          if (!d || !d.email) return;
+          document.getElementById('techbarEmail').textContent = d.email;
+          const nav = document.getElementById('techbarNav');
+          nav.replaceChildren(...TELAS
+            .filter(([, , , so]) => !so || d[so])
+            .filter(([id], i, todas) => todas.findIndex(([o]) => o === id) === i)
+            .map(([id, rotulo, href]) => {
+              const a = document.createElement('a');
+              a.href = href;
+              a.textContent = rotulo;
+              if (id === 'ferramentas') a.setAttribute('aria-current', 'page');
+              return a;
+            }));
+        })
         .catch(() => {});
       document.getElementById('techbarSair').addEventListener('click', async () => {
         try { await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' }); } finally { location.assign('/'); }
@@ -201,31 +272,44 @@
         <span data-ico="book"></span> Base de Conhecimento
       </a>
     </nav>
-    <div class="px-5 py-3 border-t border-white/15 text-xs text-sobre-estrutura tabular-nums" id="sidebarBase">Base fiscal: carregando…</div>
+    <div class="flex items-start gap-2.5 px-5 py-3 border-t border-white/15 text-xs tabular-nums" role="status">
+      <span id="sidebarDot" class="dot mt-1 bg-sobre-estrutura"></span>
+      <div class="min-w-0">
+        <p id="sidebarStatus" class="font-medium text-white">Base fiscal</p>
+        <p id="sidebarBase" class="text-sobre-estrutura mt-0.5">carregando…</p>
+      </div>
+    </div>
   </aside>
 
   <div class="md:ml-64 min-h-screen pt-14 flex flex-col">
-    <!-- ===================== TOPO ===================== -->
-    <header class="sticky top-14 z-20 h-14 bg-card border-b border-line flex items-center gap-3 px-4 md:px-8">
-      <button onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 text-ink hover:bg-raised" aria-label="Menu"><span data-ico="menu" class="flex"></span></button>
-      <span id="basePill" class="inline-flex ml-auto items-center gap-2 text-xs text-muted">
-        <span class="dot bg-sobre-estrutura"></span> Base fiscal
-      </span>
-    </header>
-
-    <main class="flex-1 w-full max-w-[1440px] mx-auto p-4 md:p-8">
+    <main class="workspace flex-1 w-full max-w-[1440px] mx-auto p-4 md:p-8">
 
       <!-- ===================== DASHBOARD ===================== -->
       <section id="view-home" class="view">
-        <div class="page-head" data-desc="Base fiscal oficial e ferramentas de importação para o TOTVS Food" data-title="Dashboard" data-crumb="Dashboard"></div>
+        <div class="hero night relative isolate overflow-hidden rounded-lg border border-white/10 px-6 md:px-10 py-8 md:py-12 mb-6 text-white" data-pointer>
+          <div class="tech-grid" aria-hidden="true"></div>
+          <div class="tech-grid tech-grid--glow" aria-hidden="true"></div>
+          <div class="relative">
+            <button type="button" onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 -ml-2 mb-3 text-white hover:bg-white/10" aria-label="Menu"><span data-ico="menu" class="flex"></span></button>
+            <p class="kicker">Dashboard</p>
+            <h1 class="display text-[30px] md:text-[44px] leading-[1.05] max-w-[18ch]"><span class="sr-only">Cadastros e dados fiscais para o TOTVS Food</span><span aria-hidden="true"><span class="word-in" style="animation-delay:0.05s">Cadastros</span> <span class="word-in" style="animation-delay:0.12s">e</span> <span class="word-in" style="animation-delay:0.19s">dados</span> <span class="word-in" style="animation-delay:0.26s">fiscais</span> <span class="word-in" style="animation-delay:0.33s">para</span> <span class="word-in" style="animation-delay:0.40s">o</span> <span class="word-in" style="animation-delay:0.47s">TOTVS</span> <span class="word-in" style="animation-delay:0.54s">Food</span></span></h1>
+            <p class="mt-3 max-w-xl text-[15px] text-white/75">Base fiscal oficial (Receita Federal e CONFAZ) e as conversões de planilha para importação.</p>
+            <p id="heroBase" class="inline-flex items-center gap-2 mt-6 rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-[13px] text-white/85 tabular-nums" role="status">
+              <span class="dot bg-white/40"></span> Base fiscal: carregando…
+            </p>
+          </div>
+        </div>
 
-        <div id="homeKpis" class="metrics grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></div>
+        <div id="homeKpis" class="metrics grid-cols-1 sm:grid-cols-2" aria-busy="true">
+          <div class="metric"><span class="skel w-24"></span><span class="skel skel-lg w-32 mt-3"></span><span class="skel w-40 mt-3"></span></div>
+          <div class="metric"><span class="skel w-24"></span><span class="skel skel-lg w-32 mt-3"></span><span class="skel w-40 mt-3"></span></div>
+        </div>
 
         <div class="grid lg:grid-cols-3 gap-6 mt-6 items-start">
           <div class="lg:col-span-2 flex flex-col gap-6">
             <div class="panel overflow-hidden">
               <div class="panel-head"><p class="panel-title">Conversões</p></div>
-              <a href="#produtos" class="tool-row group">
+              <a href="#produtos" class="tool-row spotlight group" data-pointer>
                 <span data-ico="box" class="icon-box"></span>
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-semibold text-ink">Cadastro de Produtos</span>
@@ -234,7 +318,7 @@
                 <span class="hidden sm:inline text-[13px] text-accent-hover">Converter</span>
                 <span data-ico="chevron" class="flex text-muted group-hover:text-accent-hover"></span>
               </a>
-              <a href="#regras-ncm" class="tool-row group">
+              <a href="#regras-ncm" class="tool-row spotlight group" data-pointer>
                 <span data-ico="receipt" class="icon-box"></span>
                 <span class="flex-1 min-w-0">
                   <span class="block text-sm font-semibold text-ink">Regra NCM / Dados Fiscais</span>
@@ -323,7 +407,7 @@
         <div class="grid lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-2 panel p-5">
             <p class="panel-title mb-4">Planilha do cliente ou PlanilhaImportaçãoLoja.xlsm</p>
-            <div data-slot="dropzone"></div>
+            <div data-slot="dropzone" data-formatos=".xls · .xlsx · .xlsm · .csv"></div>
             <div data-slot="options" class="hidden mt-4 grid sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
                 <label class="field-label">Regime Tributário</label>
@@ -368,11 +452,21 @@
           <p class="panel-title">Importação recusada pelo TOTVS?</p>
           <p class="text-muted mt-1">Envie o ErrosImportacao.txt e a planilha que foi importada. Os NCM/CEST recusados passam a ser barrados nas próximas planilhas.</p>
           <div class="mt-4 grid sm:grid-cols-2 gap-4">
-            <label class="flex flex-col gap-1 text-muted">ErrosImportacao.txt
-              <input type="file" accept=".txt" class="at-erros file-native">
+            <label class="mini-drop" data-vazio="Nenhum arquivo escolhido">
+              <input type="file" accept=".txt" class="at-erros sr-only">
+              <span data-ico="upload" class="mini-drop__icon"></span>
+              <span class="min-w-0">
+                <span class="block text-ink font-medium">ErrosImportacao.txt</span>
+                <span class="mini-drop__nome block text-xs text-muted truncate">Arraste aqui ou clique para escolher</span>
+              </span>
             </label>
-            <label class="flex flex-col gap-1 text-muted">Planilha importada (.xlsx)
-              <input type="file" accept=".xlsx,.xlsm" class="at-planilha file-native">
+            <label class="mini-drop" data-vazio="Nenhum arquivo escolhido">
+              <input type="file" accept=".xlsx,.xlsm" class="at-planilha sr-only">
+              <span data-ico="upload" class="mini-drop__icon"></span>
+              <span class="min-w-0">
+                <span class="block text-ink font-medium">Planilha importada <span class="font-normal text-muted">(.xlsx ou .xlsm)</span></span>
+                <span class="mini-drop__nome block text-xs text-muted truncate">Arraste aqui ou clique para escolher</span>
+              </span>
             </label>
           </div>
           <button type="button" class="at-enviar mt-4 btn btn-secondary">Registrar recusas</button>
@@ -382,6 +476,28 @@
           (() => {
             const box = document.getElementById('aprender-totvs');
             const msg = box.querySelector('.at-msg');
+            // Áreas de arrastar: o arquivo solto vai para o input escondido, que continua sendo a fonte do envio.
+            box.querySelectorAll('.mini-drop').forEach(zona => {
+              const input = zona.querySelector('input');
+              const nome = zona.querySelector('.mini-drop__nome');
+              const mostrar = () => {
+                const f = input.files[0];
+                nome.textContent = f ? f.name : 'Arraste aqui ou clique para escolher';
+                zona.classList.toggle('mini-drop--ok', !!f);
+              };
+              input.addEventListener('change', mostrar);
+              zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('drop-active'); });
+              zona.addEventListener('dragleave', () => zona.classList.remove('drop-active'));
+              zona.addEventListener('drop', e => {
+                e.preventDefault();
+                zona.classList.remove('drop-active');
+                if (!e.dataTransfer.files[0]) return;
+                const dt = new DataTransfer();
+                dt.items.add(e.dataTransfer.files[0]);
+                input.files = dt.files;
+                mostrar();
+              });
+            });
             box.querySelector('.at-enviar').onclick = async () => {
               const erros = box.querySelector('.at-erros').files[0];
               const planilha = box.querySelector('.at-planilha').files[0];
@@ -446,14 +562,16 @@
         <div id="kbAviso" class="hidden mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm"></div>
 
         <div class="grid lg:grid-cols-[288px_minmax(0,1fr)] gap-6 items-start">
-          <aside class="panel flex flex-col max-h-[45vh] lg:max-h-[calc(100vh-10rem)] lg:sticky lg:top-[128px]">
+          <aside class="panel flex flex-col max-h-[45vh] lg:max-h-[calc(100vh-6.5rem)] lg:sticky lg:top-[80px]">
             <div class="p-3 border-b border-line">
               <div class="relative">
                 <span data-ico="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"></span>
                 <input id="kbBusca" type="search" placeholder="Buscar artigos…" aria-label="Buscar artigos" class="field !pl-9" />
               </div>
             </div>
-            <nav id="kbLista" class="flex-1 overflow-y-auto p-2 text-sm" aria-label="Artigos"></nav>
+            <nav id="kbLista" class="flex-1 overflow-y-auto p-2 text-sm" aria-label="Artigos">
+              <div class="flex flex-col gap-3 p-2" aria-busy="true"><span class="skel w-1/3"></span><span class="skel w-5/6"></span><span class="skel w-2/3"></span><span class="skel w-3/4"></span><span class="skel w-1/2"></span></div>
+            </nav>
             <div class="px-4 py-2.5 border-t border-line flex items-center justify-between gap-2 text-xs text-muted">
               <span id="kbTotal"></span>
               <button type="button" id="kbEntrar" class="inline-flex items-center gap-1.5 hover:text-ink"><span data-ico="lock"></span> Entrar como admin</button>
@@ -596,7 +714,7 @@
     </div>
     <p class="text-ink font-medium mt-3">Arraste a planilha do cliente aqui</p>
     <p class="text-muted text-sm mt-1">ou clique para selecionar</p>
-    <p class="text-muted text-xs mt-3 font-mono">.xls · .xlsx · .csv</p>
+    <p class="dz-formatos text-muted text-xs mt-3 font-mono">.xls · .xlsx · .csv</p>
   </div>
   <input type="file" accept=".xls,.xlsx,.xlsm,.csv" class="file-input hidden" />
   <div class="file-info hidden mt-4 flex items-center gap-3 px-3 py-2 bg-panel border border-line rounded-lg">
@@ -671,7 +789,7 @@
 <style type="text/tailwindcss">
   @layer components {
     /* superfícies */
-    .panel { @apply min-w-0 bg-card border border-line rounded-lg; }
+    .panel { @apply min-w-0 bg-card border border-line rounded-lg; transition: border-color .25s; }
     .grid > * { min-width: 0; }
     .panel-head { @apply flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-line; }
     .panel-title { @apply text-sm font-semibold text-ink; }
@@ -682,12 +800,13 @@
     .metrics { @apply grid bg-card border border-line rounded-lg overflow-hidden; }
     .metric { @apply min-w-0 px-5 py-4; box-shadow: 1px 0 0 rgb(var(--borda)), 0 1px 0 rgb(var(--borda)); }
     .metric-label { @apply flex items-center gap-2 text-[13px] font-medium text-estrutura; }
-    .metric-value { @apply mt-1.5 text-[28px] leading-9 font-semibold text-ink tabular-nums truncate; }
+    .metric-value { @apply mt-1.5 text-[34px] leading-10 font-semibold text-ink tabular-nums truncate; font-stretch: 82%; letter-spacing: -0.02em; }
     .metric-sub { @apply mt-1 text-xs text-muted truncate; }
     .dot { @apply inline-block w-1.5 h-1.5 shrink-0 rounded-full; }
 
     /* ações */
-    .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md text-sm font-medium whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed; transition: transform .2s, background-color .2s, border-color .2s, color .2s; }
+    .btn-primary:not(:disabled):hover { transform: translateY(-1px); }
     .btn-sm { @apply h-8 px-3 text-[13px]; }
     .btn-primary { @apply bg-accent-strong text-white hover:bg-accent-hover; }
     .btn-secondary { @apply bg-card border border-line text-estrutura hover:bg-raised; }
@@ -723,7 +842,7 @@
     .nav-label { @apply px-3 pt-5 pb-1.5 text-xs font-medium text-sobre-estrutura; }
     .nav-link { @apply flex items-center gap-2.5 min-h-[36px] px-3 py-1.5 rounded-md text-white transition-colors hover:bg-white/10; }
     .nav-link [data-ico] { @apply flex; }
-    .nav-link.active { @apply bg-accent-strong font-medium; }
+    .nav-link.active { @apply bg-accent-strong font-medium; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 0 18px rgb(184 28 255 / .3); }
 
     .tool-row { @apply flex items-center gap-4 px-5 py-4 border-b border-line last:border-b-0 transition-colors hover:bg-panel; }
     .step { @apply inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-md bg-base text-xs font-semibold text-estrutura tabular-nums; }
@@ -840,9 +959,12 @@
   document.querySelectorAll('.page-head').forEach(el => {
     el.className = 'mb-6';
     const trilha = el.dataset.crumb === el.dataset.title ? '' : el.dataset.crumb.split(' / ')[0];
-    el.innerHTML = `${trilha ? `<p class="text-xs text-muted mb-1">${esc(trilha)}</p>` : ''}
-      <h1 class="text-[22px] leading-8 font-semibold text-ink">${esc(el.dataset.title)}</h1>
-      <p class="text-sm text-muted mt-0.5">${esc(el.dataset.desc)}</p>`;
+    el.innerHTML = `<div class="flex items-center gap-2 mb-1">
+        <button type="button" onclick="toggleMenu()" class="md:hidden btn btn-sm !px-2 -ml-2 text-ink hover:bg-raised" aria-label="Menu">${ico('menu')}</button>
+        ${trilha ? `<p class="kicker !mb-0">${esc(trilha)}</p>` : ''}
+      </div>
+      <h1 class="display text-[26px] md:text-[30px] leading-tight text-ink">${esc(el.dataset.title)}</h1>
+      <p class="text-sm text-muted mt-1">${esc(el.dataset.desc)}</p>`;
   });
 
   // ------------------------------------------------------------- análise fiscal (regras NCM)
@@ -887,7 +1009,7 @@
           <div class="flex justify-between text-xs"><span class="flex items-center gap-2 text-ink">
             <span class="w-2.5 h-2.5 rounded-full" style="background:${st.color}"></span>${esc(st.label)}</span>
             <span class="text-muted">${n} · ${pct}%</span></div>
-          <div class="h-1.5 bg-panel rounded-full mt-1.5"><div class="h-1.5 rounded-full" style="width:${pct}%;background:${st.color}"></div></div>
+          <div class="h-1.5 bg-raised rounded-full mt-1.5 overflow-hidden"><div class="bar-fill h-1.5 rounded-full" style="width:${pct}%;background:${st.color}"></div></div>
         </div>`;
     }).join('');
 
@@ -945,9 +1067,18 @@
         data: {
           labels: resumo.map(([k]) => STATUS_FISCAL[k]?.label || k),
           datasets: [{ data: resumo.map(([, n]) => n), backgroundColor: resumo.map(([k]) => STATUS_FISCAL[k]?.color || '#a6a4b8'),
-                       borderColor: '#ffffff', borderWidth: 2 }],
+                       borderColor: '#ffffff', borderWidth: 2, hoverOffset: 6 }],
         },
-        options: { cutout: '72%', maintainAspectRatio: false, plugins: { legend: { display: false } } },
+        options: {
+          cutout: '72%', maintainAspectRatio: false,
+          // Mesma curva e tempo das outras entradas; parado com movimento reduzido.
+          animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 700, easing: 'easeOutQuart' },
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#260059', padding: 10, cornerRadius: 6, boxPadding: 4,
+                       titleFont: { family: 'Instrument Sans' }, bodyFont: { family: 'Instrument Sans' } },
+          },
+        },
       });
     }
   }
@@ -957,6 +1088,7 @@
     const cfg = TOOLS[section.dataset.tool];
     const slot = name => section.querySelector(`[data-slot="${name}"]`);
     slot('dropzone').appendChild(document.getElementById('tpl-dropzone').content.cloneNode(true));
+    if (slot('dropzone').dataset.formatos) slot('dropzone').querySelector('.dz-formatos').textContent = slot('dropzone').dataset.formatos;
     slot('actions').appendChild(document.getElementById('tpl-actions').content.cloneNode(true));
     slot('results').appendChild(document.getElementById('tpl-results').content.cloneNode(true));
 
@@ -1233,21 +1365,19 @@
     let r = { disponivel: false };
     try { r = await (await fetch('api/fiscal/resumo')).json(); } catch (_) { /* offline */ }
 
-    const pill = document.getElementById('basePill');
-    pill.innerHTML = r.disponivel
-      ? '<span class="dot bg-emerald-400"></span> Base fiscal ativa'
-      : '<span class="dot bg-amber-400"></span> Base fiscal indisponível';
-    document.getElementById('sidebarBase').textContent = r.disponivel
-      ? `Base fiscal: ${fmtInt(r.ncms_vigentes)} NCMs · ${fmtInt(r.cests_vigentes)} CESTs`
-      : 'Base fiscal não carregada';
+    const totais = `${fmtInt(r.ncms_vigentes)} NCMs · ${fmtInt(r.cests_vigentes)} CESTs`;
+    const ponto = r.disponivel ? 'bg-emerald-400' : 'bg-amber-400';
+    document.getElementById('sidebarDot').className = `dot mt-1 ${ponto}`;
+    document.getElementById('sidebarStatus').textContent = r.disponivel ? 'Base fiscal ativa' : 'Base fiscal indisponível';
+    document.getElementById('sidebarBase').textContent = r.disponivel ? totais : 'Base fiscal não carregada';
+    document.getElementById('heroBase').innerHTML = `<span class="dot ${ponto}"></span> ${r.disponivel ? `Base fiscal ativa · ${totais}` : 'Base fiscal indisponível'}`;
 
     const ncm = r.importacoes?.NCM, cest = r.importacoes?.CEST;
     document.getElementById('homeKpis').innerHTML = [
       kpi('NCMs vigentes', r.disponivel ? fmtInt(r.ncms_vigentes) : '—', 'blue', ncm ? `Atualizado em ${fmtDate(ncm.data)}` : 'Sem importação'),
       kpi('CESTs vigentes', r.disponivel ? fmtInt(r.cests_vigentes) : '—', 'blue', cest ? `Atualizado em ${fmtDate(cest.data)}` : 'Sem importação'),
-      kpi('Conversões disponíveis', '2', 'blue', 'Produtos · Regra NCM'),
-      kpi('Status da base', r.disponivel ? 'Ativa' : 'Inativa', r.disponivel ? 'green' : 'rose', 'Fontes oficiais'),
     ].join('');
+    document.getElementById('homeKpis').removeAttribute('aria-busy');
 
     const fonte = (tipo, f) => f ? `
       <div class="py-3">
@@ -1589,7 +1719,7 @@
       </header>
       <div id="kbCorpo" class="xl:grid xl:grid-cols-[minmax(0,1fr)_200px] xl:gap-10 items-start">
         <article id="kbArtigo" class="kb-article">${renderMd(a.conteudo)}</article>
-        <nav id="kbSumario" class="kb-toc hidden xl:block sticky top-32 max-h-[calc(100vh-10.5rem)] overflow-y-auto text-xs" aria-label="Nesta página"></nav>
+        <nav id="kbSumario" class="kb-toc hidden xl:block sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto text-xs" aria-label="Nesta página"></nav>
       </div>`;
     kb$('kbEditar')?.addEventListener('click', () => kbAbrirEditor(a));
     kb$('kbExcluir')?.addEventListener('click', kbExcluir);
